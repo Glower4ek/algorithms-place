@@ -9,6 +9,8 @@ from backend.security import get_password_hash, verify_password, create_access_t
 from fastapi.security import OAuth2PasswordRequestForm
 from backend.worker import process_submission_dummy
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 app = FastAPI()
 
@@ -21,9 +23,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.get("/")
-def status_check():
-    return {"status": "API is online"}
 
 
 @app.get("/submissions/my", response_model=list[SubmissionResponse], tags=["Решения"])
@@ -206,6 +205,25 @@ def login_user(db: Session = Depends(get_db), form_data: OAuth2PasswordRequestFo
             )
 
 
+# Отдаём папки со скриптами, стилями и картинками
+app.mount("/js", StaticFiles(directory="frontend/js"), name="js")
+app.mount("/css", StaticFiles(directory="frontend/css"), name="css")
+app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
+
+# Отдаём HTML-страницы из папки frontend/html
+app.mount("/html", StaticFiles(directory="frontend/html", html=True), name="html")
+
+@app.get("/index.html")
+async def read_index():
+    return FileResponse("frontend/html/index.html")
+
+@app.get("/task.html")
+async def read_task():
+    return FileResponse("frontend/html/task.html")
+
+@app.get("/login.html")
+async def read_login():
+    return FileResponse("frontend/html/login.html")
 
 
 if __name__ == "__main__":
