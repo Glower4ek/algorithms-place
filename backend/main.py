@@ -213,6 +213,13 @@ app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
 # Отдаём HTML-страницы из папки frontend/html
 app.mount("/html", StaticFiles(directory="frontend/html", html=True), name="html")
 
+
+# страница по умолчанию
+@app.get("/")
+async def read_root():
+    return FileResponse("frontend/html/login.html")
+
+
 @app.get("/index.html")
 async def read_index():
     return FileResponse("frontend/html/index.html")
@@ -225,6 +232,9 @@ async def read_task():
 async def read_login():
     return FileResponse("frontend/html/login.html")
 
+@app.get("/reg.html")
+async def read_login():
+    return FileResponse("frontend/html/reg.html")
 
 if __name__ == "__main__":
     uvicorn.run('backend.main:app', reload=True)
