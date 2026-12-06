@@ -17,7 +17,7 @@ class SubmissionResponse(BaseModel):
     id: int
     status: str
     speed: int | None = None
-    memory: int | None = None
+    memory: float | None = None
     notes: str | None = None
     # строка ниже делает так, что Pydantic понимает объекты SQLAlchemy
 
@@ -90,6 +90,65 @@ class CurrentUser(BaseModel):
     user_id: int
     group_id: int | None = None
     role: str
+
+class ProblemAttemptsResponse(BaseModel):
+    is_passed: bool
+    current_status: str | None = None
+    latest_attempt: SubmissionResponse | None = None
+    attempts: list[SubmissionResponse]
+
+
+# --- 1. Просмотр по группе ---
+class TeacherGroupStudentSummary(BaseModel):
+    student_id: int
+    student_name: str
+    email: str
+    solved_problems_count: int   # Сколько уникальных задач сдано (ACCEPTED)
+    total_submissions: int       # Всего попыток
+
+class TeacherGroupResponse(BaseModel):
+    group_id: int
+    group_name: str
+    students: list[TeacherGroupStudentSummary]
+
+
+# --- 2. Просмотр по конкретному студенту ---
+class TeacherStudentSubmissionItem(BaseModel):
+    submission_id: int
+    problem_id: int
+    problem_title: str
+    status: str
+    input_code: str
+    output: str | None = None
+    speed: int | None = None
+    memory: float | None = None
+    send_time: datetime
+
+class TeacherStudentResponse(BaseModel):
+    student_id: int
+    student_name: str
+    email: str
+    group_id: int | None = None
+    submissions: list[TeacherStudentSubmissionItem]
+
+
+# --- 3. Просмотр по задаче ---
+class TeacherProblemSubmissionItem(BaseModel):
+    submission_id: int
+    student_id: int
+    student_name: str
+    group_id: int | None = None
+    status: str
+    input_code: str
+    output: str | None = None
+    speed: int | None = None
+    memory: float | None = None
+    send_time: datetime
+
+class TeacherProblemResponse(BaseModel):
+    problem_id: int
+    problem_title: str
+    submissions: list[TeacherProblemSubmissionItem]
 
 #TODO ручки(и схемы) для входа препода и студента должны быть разными, и схемы для них тоже,
 # ибо схема на вход студента будет учитывать group_id, а регистрация препода нет.

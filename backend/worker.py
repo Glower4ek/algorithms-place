@@ -61,18 +61,17 @@ def process_submission_dummy(submission_id: int):
         if time_match:
             sec = float(time_match.group(1))
             ms = float(sec * 1000)
-            max_time_ms = max(max_time_ms, ms)
+            db_submission.speed = max(max_time_ms, ms)
 
         # Парсим Maximum resident set size (в килобайтах переводим в мегабайты)
         mem_match = re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)", time_output)
         if mem_match:
             kb = int(mem_match.group(1))
             mb = round(kb / 1024, 2)
-            max_memory_mb = max(max_memory_mb, mb)
+            db_submission.memory = max(max_memory_mb, mb)
 
-        db_submission.memory = f"{max_memory_mb} MB"
+
         # Сохраняем в базу
-        db_submission.speed = f"{max_time_ms} ms"
         db_submission.status = "ACCEPTED"
         db.commit()
         return

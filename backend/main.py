@@ -1,10 +1,10 @@
 import uvicorn
 from fastapi import FastAPI, Depends, HTTPException, status
-from backend.dependencies import get_db, get_current_user
+from backend.dependencies import get_db, get_current_user, check_teacher_role
 from backend.schemas import *
 from sqlalchemy.orm import Session, contains_eager
-from backend.models import Submission, Problem, User, GroupProblemLink, Topic
-from sqlalchemy import select, exists
+from backend.models import Submission, Problem, User, GroupProblemLink, Topic, Group
+from sqlalchemy import select, exists, desc
 from backend.security import get_password_hash, verify_password, create_access_token
 from fastapi.security import OAuth2PasswordRequestForm
 from backend.worker import process_submission_dummy
@@ -46,12 +46,16 @@ def get_single_submission(id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/submissions", response_model=SubmissionResponse, status_code=status.HTTP_201_CREATED, tags=["Решения"])
-def create_submission(item: SubmissionCreate, db: Session = Depends(get_db)):
+def create_submission(
+    item: SubmissionCreate,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user)
+):
     new_submission = Submission(
         input_code=item.input_code,
         problem_id=item.problem_id,
         notes=item.notes,
-        user_id=1
+        user_id=current_user.user_id
     )
     db.add(new_submission)
     db.commit()
@@ -224,6 +228,192 @@ async def read_task():
 @app.get("/login.html")
 async def read_login():
     return FileResponse("frontend/html/login.html")
+
+@app.get(
+    "/problems/{problem_id}/attempts",
+    response_model=ProblemAttemptsResponse,
+    tags=["Решения"]
+)
+def get_problem_attempts(
+    problem_id: int,
+    db: Session = Depends(get_db),
+    current_user: CurrentUser = Depends(get_current_user)
+):
+    stmt = (
+        select(Submission)
+        .where(
+            Submission.problem_id == problem_id,
+            Submission.user_id == current_user.user_id
+        )
+        .order_by(desc(Submission.send_time))
+    )
+    attempts = db.scalars(stmt).all()
+
+    if not attempts:
+        return ProblemAttemptsResponse(
+            is_passed=False,
+            current_status=None,
+            latest_attempt=None,
+            attempts=[]
+        )
+
+    latest = attempts[0]
+    return ProblemAttemptsResponse(
+        is_passed=(latest.status == "ACCEPTED"),
+        current_status=latest.status,
+        latest_attempt=latest,
+        attempts=attempts
+    )
+
+from backend.dependencies import get_db, get_current_user, check_teacher_role
+
+# 1. Просмотр по группе: список студентов и их прогресс
+@app.get(
+    "/teacher/groups/{group_id}",
+    response_model=TeacherGroupResponse,
+    tags=["Преподаватель"]
+)
+def get_teacher_group_overview(
+    group_id: int,
+    db: Session = Depends(get_db),
+    teacher: CurrentUser = Depends(check_teacher_role)
+):
+    group = db.scalar(select(Group).where(Group.id == group_id))
+    if not group:
+        raise HTTPException(status_code=404, detail="Группа не найдена")
+
+    students = db.scalars(
+        select(User).where(User.group_id == group_id, User.role == "STUDENT")
+    ).all()
+
+    student_ids = [s.id for s in students]
+    submissions = []
+    if student_ids:
+        submissions = db.scalars(
+            select(Submission).where(Submission.user_id.in_(student_ids))
+        ).all()
+
+    # Группируем сабмишены по student_id
+    subs_by_student: dict[int, list[Submission]] = {sid: [] for sid in student_ids}
+    for sub in submissions:
+        subs_by_student[sub.user_id].append(sub)
+
+    result_students = []
+    for student in students:
+        st_subs = subs_by_student.get(student.id, [])
+        solved_ids = {s.problem_id for s in st_subs if s.status == "ACCEPTED"}
+        result_students.append(
+            TeacherGroupStudentSummary(
+                student_id=student.id,
+                student_name=f"{student.last_name} {student.first_name}",
+                email=student.email,
+                solved_problems_count=len(solved_ids),
+                total_submissions=len(st_subs)
+            )
+        )
+
+    return TeacherGroupResponse(
+        group_id=group.id,
+        group_name=group.name,
+        students=result_students
+    )
+
+
+# 2. Просмотр по каждому студенту: все его решения с кодом и выводом
+@app.get(
+    "/teacher/students/{student_id}",
+    response_model=TeacherStudentResponse,
+    tags=["Преподаватель"]
+)
+def get_teacher_student_submissions(
+    student_id: int,
+    db: Session = Depends(get_db),
+    teacher: CurrentUser = Depends(check_teacher_role)
+):
+    student = db.scalar(select(User).where(User.id == student_id))
+    if not student:
+        raise HTTPException(status_code=404, detail="Студент не найден")
+
+    rows = db.execute(
+        select(Submission, Problem)
+        .join(Problem, Submission.problem_id == Problem.id)
+        .where(Submission.user_id == student_id)
+        .order_by(desc(Submission.send_time))
+    ).all()
+
+    items = [
+        TeacherStudentSubmissionItem(
+            submission_id=sub.id,
+            problem_id=prob.id,
+            problem_title=prob.title,
+            status=sub.status,
+            input_code=sub.input_code,
+            output=sub.output,
+            speed=sub.speed,
+            memory=sub.memory,
+            send_time=sub.send_time
+        )
+        for sub, prob in rows
+    ]
+
+    return TeacherStudentResponse(
+        student_id=student.id,
+        student_name=f"{student.last_name} {student.first_name}",
+        email=student.email,
+        group_id=student.group_id,
+        submissions=items
+    )
+
+
+# 3. Просмотр по проблеме: кто и как её сдавал (можно дополнительно отфильтровать по group_id)
+@app.get(
+    "/teacher/problems/{problem_id}",
+    response_model=TeacherProblemResponse,
+    tags=["Преподаватель"]
+)
+def get_teacher_problem_submissions(
+    problem_id: int,
+    group_id: int | None = None,
+    db: Session = Depends(get_db),
+    teacher: CurrentUser = Depends(check_teacher_role)
+):
+    problem = db.scalar(select(Problem).where(Problem.id == problem_id))
+    if not problem:
+        raise HTTPException(status_code=404, detail="Задача не найдена")
+
+    stmt = (
+        select(Submission, User)
+        .join(User, Submission.user_id == User.id)
+        .where(Submission.problem_id == problem_id)
+        .order_by(desc(Submission.send_time))
+    )
+
+    if group_id is not None:
+        stmt = stmt.where(User.group_id == group_id)
+
+    rows = db.execute(stmt).all()
+
+    items = [
+        TeacherProblemSubmissionItem(
+            submission_id=sub.id,
+            student_id=user.id,
+            student_name=f"{user.last_name} {user.first_name}",
+            group_id=user.group_id,
+            status=sub.status,
+            input_code=sub.input_code,
+            output=sub.output,
+            speed=sub.speed,
+            memory=sub.memory,
+            send_time=sub.send_time
+        )
+        for sub, user in rows
+    ]
+
+    return TeacherProblemResponse(
+        problem_id=problem.id,
+        problem_title=problem.title,
+        submissions=items
+    )
 
 
 if __name__ == "__main__":
