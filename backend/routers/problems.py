@@ -13,6 +13,7 @@ from backend.schemas import (
     GroupProblemLinkCreate,
     GroupResponse,
     ProblemCreate,
+    ProblemDetailResponse,
     ProblemResponse,
     TestCreate,
     TestResponse,
@@ -24,12 +25,21 @@ from backend.schemas import (
 router = APIRouter()
 
 
-@router.get("/problems/{id}", response_model=ProblemResponse, tags=["Задачи"])
+@router.get("/problems/{id}", response_model=ProblemDetailResponse, tags=["Задачи"])
 def get_single_problem(id: int, db: Session = Depends(get_db)):
     problem = db.get(Problem, id)
     if problem is None:
         raise HTTPException(status_code=404, detail="Задача не найдена")
-    return problem
+
+    examples = db.execute(
+        select(Test.input_data, Test.output_data)
+        .where(Test.problem_id == id, Test.is_hidden.is_(False))
+        .order_by(Test.id)
+    ).mappings().all()
+    return ProblemDetailResponse.model_validate({
+        **ProblemResponse.model_validate(problem).model_dump(),
+        "examples": examples,
+    })
 
 
 @router.get("/problems", response_model=list[ProblemResponse], tags=["Задачи"])

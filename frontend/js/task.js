@@ -130,6 +130,40 @@ async function loadSidebar() {
     }
 }
 
+function renderExamples(examples) {
+    if (!examples.length) return;
+
+    function showExample(example) {
+        const input = element('example-input');
+        const output = element('example-output');
+        input.textContent = example.input_data || 'Нет входных данных';
+        output.textContent = example.output_data || 'Пустой вывод';
+        input.classList.toggle('example-empty', example.input_data === '');
+        output.classList.toggle('example-empty', example.output_data === '');
+    }
+
+    if (examples.length > 1) {
+        const switcher = element('example-switcher');
+        switcher.replaceChildren(...examples.map((example, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = `Пример ${index + 1}`;
+            button.setAttribute('aria-controls', 'example-data');
+            button.setAttribute('aria-pressed', String(index === 0));
+            button.addEventListener('click', () => {
+                switcher.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+                button.setAttribute('aria-pressed', 'true');
+                showExample(example);
+            });
+            return button;
+        }));
+        switcher.hidden = false;
+    }
+
+    showExample(examples[0]);
+    element('task-examples').hidden = false;
+}
+
 async function loadProblem() {
     try {
         const response = await apiFetch(`/problems/${problemId}`);
@@ -139,6 +173,7 @@ async function loadProblem() {
         element('problem-badge').textContent = [`Задача №${problem.id}`, problem.difficulty].filter(Boolean).join(' / ');
         element('problem-title').textContent = problem.title;
         element('problem-description').textContent = problem.description || 'Условие пока отсутствует.';
+        renderExamples(problem.examples ?? []);
         document.title = `${problem.title} / Алгоритмы`;
         problemReady = true;
         element('code-editor').disabled = false;

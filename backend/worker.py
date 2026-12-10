@@ -19,6 +19,15 @@ celery_app = Celery(
 )
 
 
+def output_matches(actual: str, expected: str) -> bool:
+    actual = actual.replace("\r\n", "\n").rstrip("\n")
+    expected = expected.replace("\r\n", "\n").rstrip("\n")
+    # Whitespace written at the edges of the expected output is part of the answer.
+    if expected != expected.strip():
+        return actual == expected
+    return actual.strip() == expected
+
+
 @celery_app.task(ignore_result=True)
 def process_submission_dummy(submission_id: int):
     with Session() as db:
@@ -62,7 +71,7 @@ def process_submission_dummy(submission_id: int):
                 if not test.is_hidden:
                     error_output = time_output.split("\n\tCommand being timed:", maxsplit=1)[0].strip()
                     output = "\n".join(part for part in (output, error_output) if part)
-            elif output.strip() != test.output_data.strip():
+            elif not output_matches(output, test.output_data):
                 verdict = "Wrong Answer"
                 result = "неверный ответ"
             else:
@@ -71,7 +80,7 @@ def process_submission_dummy(submission_id: int):
             label = "Скрытый тест" if test.is_hidden else "Тест"
             log.append(f"{label} {index}: {result}.")
             if not test.is_hidden and output:
-                log.append(output.rstrip())
+                log.append(output.rstrip("\r\n"))
             if verdict != "ACCEPTED":
                 break
 

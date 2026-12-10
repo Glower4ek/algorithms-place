@@ -220,14 +220,17 @@ function bindManagementForms() {
 
     bindForm('create-test-form', 'create-test-msg', async () => {
         const problemId = $('test-problem-id').value;
+        const publicExample = $('test-public-example');
+        const isPublic = publicExample.checked;
         await post(`/problems/${problemId}/tests`, {
             input_data: $('test-input').value,
             output_data: $('test-output').value,
-            is_hidden: $('test-hidden').checked,
+            is_hidden: !isPublic,
         }, 'Не удалось добавить тест');
         $('test-input').value = '';
         $('test-output').value = '';
-        return 'Тест добавлен.';
+        publicExample.checked = false;
+        return isPublic ? 'Тест добавлен в примеры.' : 'Скрытый тест добавлен.';
     });
 
     bindForm('create-group-form', 'create-group-msg', async () => {

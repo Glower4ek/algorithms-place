@@ -80,6 +80,20 @@
                 <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
                 <textarea id="code-editor" class="code-area custom-scrollbar" aria-label="Код на Python" wrap="off" spellcheck="false" autocapitalize="off" disabled></textarea>
             </div>
+            <details id="task-examples" class="task-examples" open hidden>
+                <summary>Примеры</summary>
+                <div id="example-switcher" class="example-switcher" role="group" aria-label="Выбор примера" hidden></div>
+                <div id="example-data" class="example-data">
+                    <div>
+                        <h3 id="example-input-title">Входные данные</h3>
+                        <pre id="example-input" class="custom-scrollbar" role="region" aria-labelledby="example-input-title" tabindex="0"></pre>
+                    </div>
+                    <div>
+                        <h3 id="example-output-title">Ожидаемый вывод</h3>
+                        <pre id="example-output" class="custom-scrollbar" role="region" aria-labelledby="example-output-title" tabindex="0"></pre>
+                    </div>
+                </div>
+            </details>
             <div class="editor-footer">
                 <p id="submission-message" class="task-message" role="status"></p>
                 <button id="submit-btn" class="btn-run" type="button" disabled>
