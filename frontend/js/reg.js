@@ -1,49 +1,39 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const regForm = document.getElementById('reg-form');
-    if (!regForm) return;
+import { apiFetch, responseError } from './api.js';
 
-    regForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
+const form = document.querySelector('#reg-form');
+const errorMessage = document.querySelector('#error-msg');
+const submitButton = form.querySelector('button[type="submit"]');
 
-        const lastName = document.getElementById('last-name').value.trim();
-        const firstName = document.getElementById('first-name').value.trim();
-        const middleName = document.getElementById('middle-name').value.trim();
-        const email = document.getElementById('email').value.trim();
-        const password = document.getElementById('password').value;
-        const errorMsg = document.getElementById('error-msg');
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    errorMessage.classList.add('hidden');
+    submitButton.disabled = true;
 
-        errorMsg.classList.add('hidden');
+    const fields = new FormData(form);
+    const body = {
+        email: fields.get('email').trim(),
+        first_name: fields.get('first_name').trim(),
+        middle_name: fields.get('middle_name').trim() || null,
+        last_name: fields.get('last_name').trim(),
+        password: fields.get('password'),
+        invite_code: fields.get('invite_code').trim(),
+    };
 
-        const payload = {
-            email: email,
-            first_name: firstName,
-            middle_name: middleName || '',
-            last_name: lastName,
-            password: password,
-        };
-
-        try {
-            const response = await fetch('http://127.0.0.1:8000/auth/register', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                errorMsg.innerText = data.detail || 'Ошибка при регистрации';
-                errorMsg.classList.remove('hidden');
-                return;
-            }
-
-            window.location.href = 'login.html';
-        } catch (err) {
-            errorMsg.innerText = 'Ошибка соединения с сервером';
-            errorMsg.classList.remove('hidden');
-            console.error(err);
+    try {
+        const response = await apiFetch('/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        if (!response.ok) {
+            throw new Error(await responseError(response, 'Не удалось зарегистрироваться.'));
         }
-    });
+
+        window.location.replace('/login');
+    } catch (error) {
+        errorMessage.textContent = error instanceof TypeError ? 'Ошибка соединения с сервером.' : error.message;
+        errorMessage.classList.remove('hidden');
+    } finally {
+        submitButton.disabled = false;
+    }
 });

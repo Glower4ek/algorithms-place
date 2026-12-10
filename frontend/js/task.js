@@ -1,161 +1,319 @@
-const FALLBACK_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwicm9sZSI6IlNUVURFTlQiLCJncm91cF9pZCI6MSwiZXhwIjoxNzk0OTE3NjczfQ.11xPZz2Ydsb9g3wOgO9HNQQ0Je76sNCi-jYWd7rFwXo';
-let currentProblemId = 1;
+import { apiFetch, requireRole, responseError } from './api.js';
+import { renderProfile, taskStatuses, taskUrl } from './student.js';
 
-function getAuthToken() {
-    return localStorage.getItem('token') || FALLBACK_TOKEN;
+const element = (id) => document.getElementById(id);
+const query = new URLSearchParams(window.location.search);
+const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' });
+const numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });
+const verdictLabels = {
+    PENDING: 'Проверяются тесты',
+    ACCEPTED: 'Тесты пройдены',
+    'Wrong Answer': 'Неверный ответ',
+    'Runtime Error': 'Ошибка выполнения',
+    'Time Limit Exception': 'Превышено время выполнения',
+    ERROR: 'Ошибка проверки',
+};
+
+let problemId = readId('id');
+let attemptToReveal = readId('submission');
+let problemReady = false;
+let attemptsReady = false;
+let sending = false;
+let loadingAttempts = false;
+let currentStatus = null;
+let pollTimer;
+
+function readId(key) {
+    const value = Number(query.get(key));
+    return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    initPanelsToggle();
-    initLineNumbers();
-    getData();
-
-    const submitBtn = document.getElementById('submit-btn');
-    if (submitBtn) {
-        submitBtn.addEventListener('click', sendData);
+function showTab(selectedTab) {
+    for (const tab of document.querySelectorAll('[role="tab"]')) {
+        const selected = tab === selectedTab;
+        tab.classList.toggle('active', selected);
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        element(tab.getAttribute('aria-controls')).hidden = !selected;
     }
-});
+}
 
-// 1. Работа стрелочек сворачивания панелей
-function initPanelsToggle() {
-    const leftPanel = document.getElementById('left-panel');
-    const toggleLeftBtn = document.getElementById('toggle-left');
-
-    const middlePanel = document.getElementById('middle-panel');
-    const toggleMiddleBtn = document.getElementById('toggle-middle');
-    const rightPanel = document.getElementById('right-panel');
-
-    if (toggleLeftBtn && leftPanel) {
-        toggleLeftBtn.addEventListener('click', () => {
-            leftPanel.classList.toggle('is-collapsed');
-            toggleLeftBtn.classList.toggle('collapsed');
+function initPanels() {
+    for (const panel of ['left', 'middle']) {
+        const toggle = element(`toggle-${panel}`);
+        toggle.addEventListener('click', () => {
+            const collapsed = element(`${panel}-panel`).classList.toggle('is-collapsed');
+            toggle.classList.toggle('collapsed', collapsed);
+            toggle.setAttribute('aria-expanded', String(!collapsed));
+            if (panel === 'middle') element('right-panel').classList.toggle('is-expanded', collapsed);
         });
     }
 
-    if (toggleMiddleBtn && middlePanel && rightPanel) {
-        toggleMiddleBtn.addEventListener('click', () => {
-            const collapsed = middlePanel.classList.toggle('is-collapsed');
-            toggleMiddleBtn.classList.toggle('collapsed');
-            rightPanel.classList.toggle('is-expanded', collapsed);
+    const tabs = [element('description-tab'), element('attempts-tab')];
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', () => showTab(tab));
+        tab.addEventListener('keydown', (event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const nextTab = event.key === 'Home' ? tabs[0]
+                : event.key === 'End' ? tabs[1] : tabs.find((candidate) => candidate !== tab);
+            showTab(nextTab);
+            nextTab.focus();
         });
-    }
+    });
+    if (attemptToReveal) showTab(element('attempts-tab'));
 }
 
-// 2. Автоматическая нумерация строк в редакторе
-function initLineNumbers() {
-    const editor = document.getElementById('code-editor');
-    const lineNumbers = document.getElementById('line-numbers');
-    if (!editor || !lineNumbers) return;
-
-    const updateNumbers = () => {
-        // Считаем реальное число строк по символу переноса (учитываем поведение contenteditable)
-        const text = editor.innerText.replace(/\n$/, '');
-        const lineCount = text === '' ? 1 : text.split('\n').length;
-
-        lineNumbers.innerHTML = Array.from(
-            { length: lineCount },
-            (_, i) => `<div>${i + 1}</div>`
-        ).join('');
-    };
-
-    editor.addEventListener('input', updateNumbers);
-    updateNumbers();
+function updateLineNumbers() {
+    const editor = element('code-editor');
+    const lineNumbers = element('line-numbers');
+    lineNumbers.textContent = editor.value.split('\n').map((_, index) => index + 1).join('\n');
+    lineNumbers.scrollTop = editor.scrollTop;
 }
 
-// 3. Отрисовка условия выбранной задачи
-function renderProblemDetails(problem) {
-    currentProblemId = problem.id;
-
-    const difficulty = problem.difficulty ? ` / ${problem.difficulty}` : '';
-    document.getElementById('problem-badge').innerText = `ЗАДАЧА #${problem.id}${difficulty}`;
-    document.getElementById('problem-title').innerText = problem.title;
-    document.getElementById('problem-description').innerHTML = `<p>${problem.description}</p>`;
-}
-
-
-// 4. Получение списка задач с сервера
-async function getData() {
-    const token = getAuthToken();
-    if (!token) {
-        window.location.href = 'login.html';
+function renderSidebar(problems, progress) {
+    const list = element('problems-list');
+    if (!problems.length) {
+        list.textContent = 'В вашей группе пока нет задач.';
         return;
     }
 
+    const percentage = progress.total ? Math.round(100 * progress.accepted / progress.total) : 0;
+    element('progress-count').textContent = `${progress.accepted}/${progress.total}`;
+    element('progress-fill').style.width = `${percentage}%`;
+    element('progress-bar').setAttribute('aria-valuenow', percentage);
+    list.replaceChildren(...problems.map((problem) => {
+        const link = document.createElement('a');
+        link.href = taskUrl(problem.id);
+        link.className = 'problem-item';
+        if (problem.id === problemId) {
+            link.classList.add('active');
+            link.setAttribute('aria-current', 'page');
+        }
+
+        const name = document.createElement('span');
+        name.className = 'problem-item-name';
+        name.textContent = problem.title;
+        const status = document.createElement('span');
+        const taskStatus = taskStatuses[problem.status] || taskStatuses.NOT_STARTED;
+        status.className = `problem-item-diff ${taskStatus.style}`;
+        status.textContent = taskStatus.label;
+        if (taskStatus.detail) status.title = taskStatus.detail;
+        link.append(name, status);
+        return link;
+    }));
+}
+
+async function loadSidebar() {
     try {
-        const response = await fetch('http://127.0.0.1:8000/problems', {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        });
+        const response = await apiFetch('/dashboard');
+        if (!response.ok) throw new Error(await responseError(response, 'Не удалось загрузить список задач.'));
 
-        if (response.status === 401) {
-            localStorage.removeItem('token');
-            window.location.href = 'login.html';
-            return;
+        const dashboard = await response.json();
+        const problems = dashboard.topics.flatMap((topic) => topic.problem);
+        if (!query.has('id') && !problemId && problems.length) {
+            problemId = problems[0].id;
+            window.history.replaceState(null, '', taskUrl(problemId));
+            openTask();
         }
-
-        if (!response.ok) {
-            console.error('Ошибка сервера:', response.status);
-            return;
+        if (!query.has('id') && !problemId) {
+            element('problem-title').textContent = 'В вашей группе пока нет задач.';
+            element('attempts-message').textContent = 'Выберите задачу, чтобы открыть попытки.';
         }
-
-        const data = await response.json();
-        const listContainer = document.getElementById('problems-list');
-
-        if (!Array.isArray(data) || data.length === 0) {
-            listContainer.innerHTML = '<div style="padding: 16px; color: #64748B; font-size: 14px;">Для вашей группы пока нет назначенных задач</div>';
-            return;
+        renderSidebar(problems, dashboard.progress);
+    } catch (error) {
+        element('problems-list').textContent = error.message;
+        if (!problemId && !query.has('id')) {
+            element('problem-title').textContent = 'Не удалось загрузить задачи.';
+            element('attempts-message').textContent = '';
         }
-
-        listContainer.innerHTML = '';
-
-        data.forEach((problem, index) => {
-            const btn = document.createElement('button');
-            btn.className = 'problem-item' + (index === 0 ? ' active' : '');
-            btn.innerHTML = `
-                <div class="problem-item-left">
-                    <div class="problem-circle"></div>
-                    <span class="problem-item-name">${problem.id}. ${problem.title}</span>
-                </div>
-                <span class="problem-item-diff">${problem.difficulty || '—'}</span>
-            `;
-
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.problem-item').forEach(el => el.classList.remove('active'));
-                btn.classList.add('active');
-                renderProblemDetails(problem);
-            });
-
-            listContainer.appendChild(btn);
-
-            if (index === 0) {
-                renderProblemDetails(problem);
-            }
-        });
-    } catch (err) {
-        console.error('Ошибка загрузки задач:', err);
     }
 }
 
-// 5. Отправка решения на проверку
-async function sendData() {
-    const userCode = document.getElementById('code-editor').innerText;
+async function loadProblem() {
+    try {
+        const response = await apiFetch(`/problems/${problemId}`);
+        if (!response.ok) throw new Error(await responseError(response, 'Не удалось загрузить условие.'));
 
-    const payload = {
-        input_code: userCode,
-        problem_id: currentProblemId,
-        notes: null
-    };
+        const problem = await response.json();
+        element('problem-badge').textContent = [`Задача №${problem.id}`, problem.difficulty].filter(Boolean).join(' / ');
+        element('problem-title').textContent = problem.title;
+        element('problem-description').textContent = problem.description || 'Условие пока отсутствует.';
+        document.title = `${problem.title} / Алгоритмы`;
+        problemReady = true;
+        element('code-editor').disabled = false;
+    } catch (error) {
+        element('problem-title').textContent = error.message;
+    }
+    updateSubmitButton();
+}
 
-    const response = await fetch('http://127.0.0.1:8000/submissions', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${getAuthToken()}`
-        },
-        body: JSON.stringify(payload)
+function renderAttempt(attempt, open) {
+    const fragment = element('attempt-template').content.cloneNode(true);
+    const details = fragment.querySelector('details');
+    details.id = `attempt-${attempt.id}`;
+    details.open = open;
+    details.dataset.status = attempt.status;
+    fragment.querySelector('.attempt-verdict').textContent = verdictLabels[attempt.status] || attempt.status;
+    if (attempt.send_time) {
+        const date = new Date(attempt.send_time);
+        if (Number.isFinite(date.getTime())) {
+            const time = fragment.querySelector('time');
+            time.dateTime = attempt.send_time;
+            time.textContent = dateFormat.format(date);
+        }
+    }
+    fragment.querySelector('.attempt-speed').textContent = attempt.speed == null ? '—' : `${numberFormat.format(attempt.speed)} мс`;
+    fragment.querySelector('.attempt-memory').textContent = attempt.memory == null ? '—' : `${numberFormat.format(attempt.memory)} МБ`;
+
+    for (const field of ['output', 'code']) {
+        const value = field === 'code' ? attempt.input_code : attempt.output;
+        if (value == null) continue;
+        const section = fragment.querySelector(`.attempt-${field}`);
+        section.hidden = false;
+        section.querySelector('pre').textContent = value || 'Пусто';
+    }
+
+    const reviews = fragment.querySelector('.attempt-reviews');
+    for (const review of [...attempt.reviews].reverse()) {
+        const card = element('review-template').content.cloneNode(true);
+        card.querySelector('h3').textContent = review.status === 'ACCEPTED' ? 'Преподаватель зачёл решение' : 'Преподаватель вернул решение на доработку';
+        card.querySelector('p').textContent = review.comment;
+        reviews.append(card);
+    }
+    return fragment;
+}
+
+function renderAttempts(attempts) {
+    const list = element('attempts-list');
+    const openIds = new Set(Array.from(list.querySelectorAll('details[open]'), (card) => card.id));
+    const initialId = attemptToReveal ?? (list.children.length ? null : attempts[0]?.id);
+    list.replaceChildren(...attempts.map((attempt) => {
+        const open = attempt.id === initialId || openIds.has(`attempt-${attempt.id}`);
+        return renderAttempt(attempt, open);
+    }));
+
+    if (attemptToReveal) {
+        const target = element(`attempt-${attemptToReveal}`);
+        if (target) {
+            target.scrollIntoView({ block: 'nearest' });
+            attemptToReveal = null;
+        }
+    }
+}
+
+function updateSubmitButton() {
+    element('submit-btn').disabled = !problemReady || !attemptsReady || sending || loadingAttempts || currentStatus === 'PENDING';
+}
+
+function showSubmissionMessage(message) {
+    const status = element('submission-message');
+    if (status.textContent !== message) status.textContent = message;
+}
+
+async function refreshAttempts(refreshSidebar = false) {
+    if (!problemId || loadingAttempts) return;
+    clearTimeout(pollTimer);
+    loadingAttempts = true;
+    const refreshButton = element('refresh-attempts');
+    const message = element('attempts-message');
+    refreshButton.disabled = true;
+    updateSubmitButton();
+
+    try {
+        const response = await apiFetch(`/problems/${problemId}/attempts`);
+        if (!response.ok) {
+            if ([401, 403, 404].includes(response.status)) currentStatus = null;
+            throw new Error(await responseError(response, 'Не удалось загрузить попытки.'));
+        }
+
+        const history = await response.json();
+        const wasPending = currentStatus === 'PENDING';
+        currentStatus = history.current_status;
+        if (!attemptsReady && !element('code-editor').value && history.latest_attempt?.input_code) {
+            element('code-editor').value = history.latest_attempt.input_code;
+            updateLineNumbers();
+        }
+        if (!attemptsReady) showSubmissionMessage('');
+        attemptsReady = true;
+        renderAttempts(history.attempts);
+        message.textContent = history.attempts.length ? '' : 'Вы ещё не отправляли решения.';
+
+        if (currentStatus === 'PENDING') {
+            showSubmissionMessage('Решение проверяется…');
+        } else if (wasPending) {
+            showSubmissionMessage(currentStatus ? verdictLabels[currentStatus] || currentStatus : '');
+        }
+        if (refreshSidebar || wasPending && currentStatus !== 'PENDING') loadSidebar();
+    } catch (error) {
+        message.textContent = error.message;
+        if (!attemptsReady) showSubmissionMessage('Не удалось загрузить историю. Обновите её во вкладке «Попытки».');
+    } finally {
+        loadingAttempts = false;
+        refreshButton.disabled = sending;
+        updateSubmitButton();
+        if (currentStatus === 'PENDING') pollTimer = setTimeout(refreshAttempts, 1500);
+    }
+}
+
+async function sendSolution() {
+    if (element('submit-btn').disabled) return;
+    const editor = element('code-editor');
+    if (!editor.value.trim()) {
+        showSubmissionMessage('Введите код решения.');
+        editor.focus();
+        return;
+    }
+
+    sending = true;
+    element('refresh-attempts').disabled = true;
+    updateSubmitButton();
+    showSubmissionMessage('Отправляем решение…');
+
+    try {
+        const response = await apiFetch('/submissions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ problem_id: problemId, input_code: editor.value }),
+        });
+        if (!response.ok) throw new Error(await responseError(response, 'Не удалось отправить решение.'));
+
+        const attempt = await response.json();
+        currentStatus = attempt.status;
+        showSubmissionMessage(verdictLabels[attempt.status] || attempt.status);
+        attemptToReveal = attempt.id;
+        showTab(element('attempts-tab'));
+        await refreshAttempts(attempt.status !== 'PENDING');
+    } catch (error) {
+        showSubmissionMessage(error.message);
+    } finally {
+        sending = false;
+        element('refresh-attempts').disabled = loadingAttempts;
+        updateSubmitButton();
+    }
+}
+
+function openTask() {
+    loadProblem();
+    refreshAttempts();
+}
+
+if (requireRole('STUDENT')) {
+    initPanels();
+    const editor = element('code-editor');
+    editor.addEventListener('input', updateLineNumbers);
+    editor.addEventListener('scroll', () => {
+        element('line-numbers').scrollTop = editor.scrollTop;
     });
+    element('submit-btn').addEventListener('click', sendSolution);
+    element('refresh-attempts').addEventListener('click', () => refreshAttempts(true));
+    renderProfile(element('profile-avatar'), element('profile-avatar'));
+    loadSidebar();
 
-    const result = await response.json();
-    console.log(result);
+    if (problemId) {
+        openTask();
+    } else if (query.has('id')) {
+        element('problem-title').textContent = 'Некорректный номер задачи.';
+        element('attempts-message').textContent = 'Выберите задачу из списка.';
+    }
 }

@@ -1,6 +1,4 @@
-from tkinter.scrolledtext import example
-
-from sqlalchemy import Integer, String, Text, Enum, ForeignKey, Boolean, func, DateTime
+from sqlalchemy import Integer, Float, String, Text, ForeignKey, Boolean, func, DateTime
 from typing import Optional
 from datetime import datetime
 from sqlalchemy.orm import declarative_base, Mapped, mapped_column
@@ -35,10 +33,10 @@ class User(Base):
     last_name: Mapped[str] = mapped_column(String(30))
     role: Mapped[UsersRole] = mapped_column(default=UsersRole.STUDENT)
     password_hash: Mapped[str] = mapped_column(Text)
-    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id"), nullable=True)
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("groups.id"), nullable=True)
 
     # relationship для получения группы студента (user.group)
-    group: Mapped["Group"] = relationship(back_populates="users")
+    group: Mapped["Group | None"] = relationship(back_populates="users")
 
 class Problem(Base):
     __tablename__ = 'problems'
@@ -47,12 +45,12 @@ class Problem(Base):
     title: Mapped[str] = mapped_column(String(120))
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     difficulty: Mapped[str] = mapped_column(String(30))
-    topic_id: Mapped[Optional[int]] = mapped_column(ForeignKey("topics.id"))
+    topic_id: Mapped[int] = mapped_column(ForeignKey("topics.id"))
 
     # relationship для получения всех тестов у проблемы (problem.tests)
     tests: Mapped[list["Test"]] = relationship(back_populates="problem")
     # relationship для получения темы у проблемы (problem.topic)
-    topic: Mapped[list["Topic"]] = relationship(back_populates="problem")
+    topic: Mapped["Topic"] = relationship(back_populates="problem")
     group_links: Mapped[list["GroupProblemLink"]] = relationship(back_populates="problem")
 
 class Test(Base):
@@ -77,7 +75,7 @@ class Submission(Base):
     #code_lang: Mapped[#SubmissionLangSelect] = mapped_column(Enum(SubmissionLangSelect))
     send_time: Mapped[datetime] = mapped_column(server_default=func.now())
     speed: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="Скорость решения задачи в мс")
-    memory: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, comment="Память затраченная сервером на решение задачи в килобайтах")
+    memory: Mapped[Optional[float]] = mapped_column(Float, nullable=True, comment="Пиковая память в мегабайтах")
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     output: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
@@ -87,11 +85,11 @@ class Submission(Base):
     # Связи для получения ФИО студента, названия задачи и ревью
     user: Mapped["User"] = relationship()
     problem: Mapped["Problem"] = relationship()
-    reviews: Mapped[list["Review"]] = relationship()
+    reviews: Mapped[list["Review"]] = relationship(back_populates="submission", order_by="Review.id")
 
-class ReviewStatus(enum.Enum):
-    ACCEPTED = "Accepted"
-    INCORRECT = "Incorrect"
+class ReviewStatus(str, enum.Enum):
+    ACCEPTED = "ACCEPTED"
+    INCORRECT = "INCORRECT"
 
 class Review(Base):
     __tablename__ = "reviews"
@@ -103,6 +101,8 @@ class Review(Base):
 
     submission_id: Mapped[int] = mapped_column(ForeignKey("submissions.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+
+    submission: Mapped["Submission"] = relationship(back_populates="reviews")
 
 class Topic(Base):
     __tablename__ = "topics"

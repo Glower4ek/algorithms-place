@@ -1,62 +1,94 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // 1. Логика аккордеонов разделов
-    document.querySelectorAll('.accordion-btn').forEach((button) => {
-        button.addEventListener('click', () => {
-            const content = button.nextElementSibling;
-            const icon = button.querySelector('.icon-rotate');
+import { apiFetch, logout, requireRole, responseError } from './api.js';
+import { initials, renderProfile, taskStatuses, taskUrl } from './student.js';
 
-            if (content) content.classList.toggle('hidden');
-            if (icon) icon.classList.toggle('rotate-180');
-        });
+const element = (id) => document.getElementById(id);
+
+function renderTask(problem) {
+    const row = element('task-template').content.cloneNode(true);
+    const status = taskStatuses[problem.status] || taskStatuses.NOT_STARTED;
+    const badge = row.querySelector('.status-badge');
+    badge.classList.add(status.style);
+    badge.textContent = status.label;
+    if (status.detail) badge.title = status.detail;
+
+    row.querySelector('.task-row-title').textContent = problem.title;
+    row.querySelector('.task-difficulty').textContent = problem.difficulty;
+    const link = row.querySelector('a');
+    link.href = taskUrl(problem.id);
+    link.textContent = status.action;
+    link.setAttribute('aria-label', `${status.action} · ${problem.title}`);
+    return row;
+}
+
+function renderTopics(topics) {
+    const sections = topics.map((topic, index) => {
+        const section = element('topic-template').content.cloneNode(true);
+        section.querySelector('details').open = index === 0;
+        section.querySelector('.accordion-title').textContent = topic.name;
+        section.querySelector('.accordion-content').append(...topic.problem.map(renderTask));
+        return section;
     });
+    element('topics').replaceChildren(...sections);
+    element('dashboard-message').textContent = topics.length ? '' : 'В вашей группе пока нет задач.';
 
-    // 2. Кнопка выхода
-    const logoutBtn = document.getElementById('logout-btn');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', () => {
-            localStorage.removeItem('token');
-            window.location.href = 'login.html';
-        });
+    const problems = topics.flatMap((topic) => topic.problem);
+    const nextProblem = problems.find((problem) => problem.status === 'REJECTED')
+        || problems.find((problem) => problem.status === 'NOT_STARTED');
+    if (nextProblem) {
+        const link = element('continue-task');
+        link.href = taskUrl(nextProblem.id);
+        link.hidden = false;
+    }
+}
+
+function renderProgress(progress) {
+    const percentage = progress.total ? Math.round(100 * progress.accepted / progress.total) : 0;
+    element('progress-count').textContent = progress.accepted;
+    element('progress-total').textContent = `/ ${progress.total}`;
+    element('accepted-count').textContent = progress.accepted;
+    element('review-count').textContent = progress.on_review;
+    element('remaining-count').textContent = progress.remaining;
+    element('progress-fill').style.width = `${percentage}%`;
+    element('progress-bar').setAttribute('aria-valuenow', percentage);
+}
+
+function renderReplies(replies) {
+    const container = element('teacher-replies');
+    if (!replies.length) {
+        container.textContent = 'Комментариев пока нет.';
+        return;
     }
 
-    // 3. Загрузка задач с бэкенда (/problems)
-    loadDashboardData();
-});
+    container.replaceChildren(...replies.map((reply) => {
+        const card = element('reply-template').content.cloneNode(true);
+        card.querySelector('.teacher-avatar').textContent = initials(reply.teacher_name || 'Преподаватель');
+        card.querySelector('.teacher-meta').textContent = reply.teacher_name || 'Преподаватель';
+        card.querySelector('.feedback-task').textContent = reply.problem_title;
+        card.querySelector('.feedback-text').textContent = reply.comment;
+        const link = card.querySelector('a');
+        link.href = taskUrl(reply.problem_id, reply.submission_id);
+        link.textContent = reply.status === 'INCORRECT' ? 'Перейти к замечаниям' : 'Открыть решение';
+        return card;
+    }));
+}
 
-async function loadDashboardData() {
-    const token = localStorage.getItem('token');
-    const container = document.getElementById('problems-container');
-    if (!token || !container) return;
-
+async function loadDashboard() {
     try {
-        const response = await fetch('http://127.0.0.1:8000/problems', {
-            headers: {
-                'Authorization': `Bearer ${token}`
-            }
-        });
+        const response = await apiFetch('/dashboard');
+        if (!response.ok) throw new Error(await responseError(response, 'Не удалось загрузить дашборд.'));
 
-        if (!response.ok) return;
-
-        const problems = await response.json();
-        if (!Array.isArray(problems) || problems.length === 0) return;
-
-        container.innerHTML = '';
-        problems.forEach((problem) => {
-            const row = document.createElement('div');
-            row.className = 'task-row';
-            row.innerHTML = `
-                <div class="task-row-left">
-                    <span class="status-badge status-default">Не начато</span>
-                    <span class="task-row-title">${problem.id}. ${problem.title}</span>
-                </div>
-                <div class="task-row-actions">
-                    <span class="task-difficulty">${problem.difficulty || ''}</span>
-                    <a href="task.html?id=${problem.id}" class="link-solve">Решить →</a>
-                </div>
-            `;
-            container.appendChild(row);
-        });
-    } catch (err) {
-        console.error('Не удалось загрузить список задач:', err);
+        const data = await response.json();
+        renderTopics(data.topics);
+        renderProgress(data.progress);
+        renderReplies(data.teacher_replies);
+    } catch (error) {
+        element('dashboard-message').textContent = error.message;
+        element('teacher-replies').textContent = 'Не удалось загрузить ответы.';
     }
+}
+
+if (requireRole('STUDENT')) {
+    element('logout-btn').addEventListener('click', logout);
+    renderProfile(element('profile'), element('profile-avatar'), element('profile-name'));
+    loadDashboard();
 }

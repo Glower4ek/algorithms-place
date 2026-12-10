@@ -8,177 +8,120 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/task.css">
+    <link rel="stylesheet" href="/css/task.css">
 </head>
 <body class="ide-page">
-
-<!-- ШАПКА -->
-<header class="ide-header">
-    <a href="index.html" class="ide-logo">Алгоритмы</a>
-
-    <div class="ide-header-right">
-        <span class="ide-course-name">Алгоритмы и структуры данных</span>
-        <button class="ide-notify-btn" aria-label="Уведомления">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
-            </svg>
-        </button>
-        <div class="ide-avatar">КС</div>
-    </div>
-</header>
-
-<!-- РАБОЧАЯ ОБЛАСТЬ -->
-<main class="ide-workspace">
-
-    <!-- КОЛОНКА 1: Список задач -->
-    <aside id="left-panel" class="panel-left">
-        <button id="toggle-left" class="panel-toggle-btn" title="Скрыть панель задач">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-            </svg>
-        </button>
-
-        <div class="panel-left-inner">
-            <div class="progress-header">
-                <h3 class="progress-header-title">Ваш прогресс</h3>
-                <div class="progress-header-count">18/75 <span>сделано</span></div>
-                <div class="mini-progress-track">
-                    <div class="mini-progress-fill" style="width: 24%;"></div>
-                </div>
-                <p class="progress-header-hint">Продолжайте — вы на верном пути</p>
-            </div>
-
-            <div class="problems-scroll custom-scrollbar">
-                <div id="problems-list" class="problems-list">
-                    <button class="problem-item">
-                        <div class="problem-item-left">
-                            <svg class="problem-status-icon status-icon-ok" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span class="problem-item-name">A. Hello, Yandex!</span>
-                        </div>
-                        <span class="problem-item-diff">100/100</span>
-                    </button>
-
-                    <button class="problem-item">
-                        <div class="problem-item-left">
-                            <svg class="problem-status-icon status-icon-ok" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span class="problem-item-name">B. Сумма двух чисел</span>
-                        </div>
-                        <span class="problem-item-diff">100/100</span>
-                    </button>
-
-                    <button class="problem-item active">
-                        <div class="problem-item-left">
-                            <svg class="problem-status-icon status-icon-err" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path>
-                            </svg>
-                            <span class="problem-item-name">E. Восстановление мозаики</span>
-                        </div>
-                        <span class="problem-item-diff">0/100</span>
-                    </button>
-
-                    <button class="problem-item">
-                        <div class="problem-item-left">
-                            <div class="problem-circle"></div>
-                            <span class="problem-item-name">F. Скобочная последовательность</span>
-                        </div>
-                        <span class="problem-item-diff">—</span>
-                    </button>
-                </div>
-            </div>
+    <header class="ide-header">
+        <a href="/index" class="ide-logo">Мои задачи</a>
+        <div class="ide-header-right">
+            <span class="ide-course-name">Алгоритмы и структуры данных</span>
+            <span id="profile-avatar" class="ide-avatar" hidden></span>
         </div>
-    </aside>
+    </header>
 
-    <!-- КОЛОНКА 2: Описание задачи -->
-    <section id="middle-panel" class="panel-middle">
-        <button id="toggle-middle" class="panel-toggle-btn" title="Скрыть описание">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-            </svg>
-        </button>
-
-        <div class="panel-middle-inner">
-            <div class="tabs-bar">
-                <button class="tab-btn active">Описание</button>
-                <button class="tab-btn">Решения</button>
-            </div>
-
-            <div class="problem-body custom-scrollbar">
-                <div id="problem-badge" class="problem-badge">ЗАДАЧА E / 100 БАЛЛОВ</div>
-                <h1 id="problem-title" class="problem-title">Восстановление мозаики</h1>
-
-                <div class="limits-grid">
-                    <div class="limit-card">
-                        <div class="limit-label">Ограничение времени</div>
-                        <div class="limit-value">2 с</div>
-                    </div>
-                    <div class="limit-card">
-                        <div class="limit-label">Память</div>
-                        <div class="limit-value">256 Мб</div>
-                    </div>
-                </div>
-
-                <div id="problem-description" class="problem-description">
-                    <p>В университетской мастерской восстанавливают мозаику. Она представляет собой прямоугольное поле из n × m клеток. Некоторые клетки заполнены, остальные пусты.</p>
-                    <p>Определите количество отдельных фрагментов мозаики. Две заполненные клетки принадлежат одному фрагменту, если между ними можно пройти по заполненным клеткам через общую сторону.</p>
-                </div>
-
-                <h3 class="section-heading">Формат ввода</h3>
-                <p class="section-text">
-                    В первой строке даны n и m (1 ≤ n, m ≤ 1000). Следующие n строк содержат по m символов: «#» обозначает заполненную клетку, «.» — пустую.
-                </p>
-
-                <h3 class="section-heading">Формат вывода</h3>
-                <p class="section-text">
-                    Выведите одно целое число — количество отдельных фрагментов мозаики.
-                </p>
-
-                <div class="example-box">
-                    <div>
-                        <div class="example-label">Ввод:</div>
-                        <div class="example-code">3 4</div>
-                    </div>
-                    <div>
-                        <div class="example-label">Вывод:</div>
-                        <div class="example-code">2</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- КОЛОНКА 3: Редактор кода -->
-    <section id="right-panel" class="panel-right">
-        <div class="editor-toolbar">
-            <select class="lang-select">
-                <option>Python 3.12</option>
-                <option>C++ 20</option>
-            </select>
-            <div id="save-status" class="save-status">Сохранено</div>
-        </div>
-
-        <div class="editor-filename">main.py</div>
-
-        <div class="editor-container custom-scrollbar">
-            <div id="line-numbers" class="line-numbers"></div>
-            <div id="code-editor" class="code-area" contenteditable="true" spellcheck="false"></div>
-        </div>
-
-        <div class="editor-footer">
-            <button id="submit-btn" class="btn-run">
-                <svg fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>
+    <main class="ide-workspace">
+        <aside id="left-panel" class="panel-left" aria-label="Навигация по задачам">
+            <button id="toggle-left" type="button" class="panel-toggle-btn" aria-label="Список задач" aria-controls="problem-navigation" aria-expanded="true">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
                 </svg>
-                Отправить на проверку
             </button>
-        </div>
-    </section>
 
-</main>
+            <div id="problem-navigation" class="panel-left-inner">
+                <div class="progress-header">
+                    <h2 id="progress-title" class="progress-header-title">Ваш прогресс</h2>
+                    <div id="progress-count" class="progress-header-count">—</div>
+                    <div id="progress-bar" class="mini-progress-track" role="progressbar" aria-labelledby="progress-title">
+                        <div id="progress-fill" class="mini-progress-fill"></div>
+                    </div>
+                </div>
+                <div class="problems-scroll custom-scrollbar">
+                    <div id="problems-list" class="problems-list"></div>
+                </div>
+            </div>
+        </aside>
 
-<script src="../js/task.js"></script>
+        <section id="middle-panel" class="panel-middle" aria-label="Задача и попытки">
+            <button id="toggle-middle" type="button" class="panel-toggle-btn" aria-label="Описание и попытки" aria-controls="problem-content" aria-expanded="true">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+            </button>
+
+            <div id="problem-content" class="panel-middle-inner">
+                <div class="tabs-bar" role="tablist" aria-label="Задача и попытки">
+                    <button id="description-tab" type="button" class="tab-btn active" role="tab" aria-controls="description-panel" aria-selected="true">Описание</button>
+                    <button id="attempts-tab" type="button" class="tab-btn" role="tab" aria-controls="attempts-panel" aria-selected="false" tabindex="-1">Попытки</button>
+                </div>
+
+                <div id="description-panel" class="problem-body custom-scrollbar" role="tabpanel" aria-labelledby="description-tab" tabindex="0">
+                    <p id="problem-badge" class="problem-badge"></p>
+                    <h1 id="problem-title" class="problem-title">Загружаем задачу…</h1>
+                    <p id="problem-description" class="problem-description"></p>
+                </div>
+
+                <div id="attempts-panel" class="problem-body custom-scrollbar" role="tabpanel" aria-labelledby="attempts-tab" tabindex="0" hidden>
+                    <div class="attempts-heading">
+                        <h2>История попыток</h2>
+                        <button id="refresh-attempts" type="button" class="refresh-btn" disabled>Обновить</button>
+                    </div>
+                    <p id="attempts-message" class="task-message" role="status">Загружаем попытки…</p>
+                    <div id="attempts-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="right-panel" class="panel-right" aria-label="Редактор кода">
+            <div class="editor-toolbar">
+                <span class="editor-language">Python</span>
+            </div>
+            <label for="code-editor" class="editor-filename">main.py</label>
+            <div class="editor-container">
+                <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
+                <textarea id="code-editor" class="code-area custom-scrollbar" aria-label="Код на Python" wrap="off" spellcheck="false" autocapitalize="off" disabled></textarea>
+            </div>
+            <div class="editor-footer">
+                <p id="submission-message" class="task-message" role="status"></p>
+                <button id="submit-btn" class="btn-run" type="button" disabled>
+                    <svg fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>
+                    </svg>
+                    Отправить на проверку
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <template id="attempt-template">
+        <details class="attempt-card">
+            <summary class="attempt-summary">
+                <span class="attempt-verdict"></span>
+                <time class="attempt-time"></time>
+            </summary>
+            <div class="attempt-content">
+                <dl class="attempt-metrics">
+                    <div><dt>Время</dt><dd class="attempt-speed"></dd></div>
+                    <div><dt>Память</dt><dd class="attempt-memory"></dd></div>
+                </dl>
+                <section class="attempt-output" hidden>
+                    <h3>Вывод программы</h3>
+                    <pre></pre>
+                </section>
+                <section class="attempt-code" hidden>
+                    <h3>Отправленный код</h3>
+                    <pre></pre>
+                </section>
+                <div class="attempt-reviews"></div>
+            </div>
+        </details>
+    </template>
+    <template id="review-template">
+        <section class="attempt-review">
+            <h3></h3>
+            <p></p>
+        </section>
+    </template>
+
+    <script type="module" src="/js/task.js"></script>
 </body>
 </html>
