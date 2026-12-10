@@ -25,4 +25,4 @@ mount_pages(app)
 
 
 if __name__ == "__main__":
-    uvicorn.run("backend.main:app", reload=True)
+    uvicorn.run(app)

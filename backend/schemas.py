@@ -63,6 +63,15 @@ class ProblemResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class ProblemExample(BaseModel):
+    input_data: str
+    output_data: str
+
+
+class ProblemDetailResponse(ProblemResponse):
+    examples: list[ProblemExample]
+
+
 class ProblemCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     description: str | None = None
@@ -73,7 +82,7 @@ class ProblemCreate(BaseModel):
 class TestCreate(BaseModel):
     input_data: str
     output_data: str
-    is_hidden: bool = False
+    is_hidden: bool = True
 
 
 class TestResponse(TestCreate):

@@ -10,10 +10,13 @@
 
 Создайте `.env` в корне проекта и задайте `ALGORITHM=HS256` и `SECRET_KEY`. Случайный ключ можно сгенерировать командой `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 
-## запуск тестового сервера
+## Запуск сервера
+
 > python -m backend.main
 
 Страница входа доступна по адресу `http://127.0.0.1:8000/login`, дашборд студента по `/index`, панель преподавателя по `/teacher`.
+
+Для разработки с автоперезапуском запустите `python -m uvicorn backend.main:app --reload --reload-dir backend` из корня проекта. Uvicorn будет следить за `backend` и пропускать изменения в `.venv`.
 
 ## запуск редиса и селери в докере
 > docker compose up -d
