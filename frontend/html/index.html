@@ -7,183 +7,101 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/common.css">
-    <link rel="stylesheet" href="../css/index.css">
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/index.css">
 </head>
 <body class="dashboard-page">
-
-    <!-- ШАПКА -->
     <header class="topbar">
         <div class="topbar-brand">
-            <img src="../static/img/869395.png" alt="Логотип УрФУ" class="topbar-logo">
+            <img src="/static/img/869395.png" alt="Логотип УрФУ" class="topbar-logo">
             <div class="topbar-title">Алгоритмы / Практикум</div>
         </div>
-
-        <nav class="topbar-nav">
-            <a href="#" class="nav-link">Курсы</a>
-            <a href="index.html" class="nav-link active">Мои задачи</a>
-            <a href="#" class="nav-link">Очередь проверки</a>
+        <nav class="topbar-nav" aria-label="Навигация студента">
+            <a href="/index" class="nav-link active" aria-current="page">Мои задачи</a>
+            <a href="#feedback" class="nav-link">Ответы преподавателя</a>
         </nav>
-
         <div class="topbar-actions">
-            <button class="icon-btn" aria-label="Уведомления">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
-                </svg>
-                <span class="notification-dot"></span>
-            </button>
-
-            <div class="user-profile">
-                <div class="user-avatar">АС</div>
-                <div class="user-name">Алексей Караев</div>
+            <div class="user-profile" id="profile" hidden>
+                <span class="user-avatar" id="profile-avatar" aria-hidden="true"></span>
+                <span class="user-name" id="profile-name"></span>
             </div>
-
-            <button id="logout-btn" class="btn-logout">Выйти</button>
+            <button type="button" id="logout-btn" class="btn-logout">Выйти</button>
         </div>
     </header>
 
-    <!-- ОСНОВНОЙ КОНТЕНТ -->
     <main class="dashboard-main">
-        <!-- Левая колонка: Задачи -->
         <div class="dashboard-col-main">
-            <!-- Баннер курса -->
             <section class="course-banner">
-                <div class="course-tag">АЛГОРИТМЫ И PYTHON</div>
-                <h1 class="course-title">75 задач для уверенного старта</h1>
-                <p class="course-desc">
-                    Пройдено 18 из 75 задач • Набрано 42 балла • Решайте задачи и получайте оценку от преподавателя.
-                </p>
-                <a href="task.html" class="btn-banner">Продолжить решать</a>
+                <h1 class="course-title">Алгоритмы и Python</h1>
+                <a id="continue-task" class="btn-banner" hidden>Продолжить решать</a>
             </section>
-
-            <!-- Раздел 01 -->
-            <section class="card">
-                <button class="accordion-btn" type="button">
-                    <h2 class="accordion-title">01 Строки, массивы и сортировки</h2>
-                    <svg class="icon-rotate rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </button>
-                <div id="problems-container" class="accordion-content">
-                    <div class="task-row">
-                        <div class="task-row-left">
-                            <span class="status-badge status-accepted">✓ Зачтено</span>
-                            <span class="task-row-title">Словарь частот слов</span>
-                        </div>
-                        <div class="task-row-actions">
-                            <span class="task-difficulty">Python</span>
-                            <a href="task.html" class="link-muted">Смотреть код</a>
-                        </div>
-                    </div>
-                    <div class="task-row">
-                        <div class="task-row-left">
-                            <span class="status-badge status-pending">⏱️ Проверка</span>
-                            <span class="task-row-title">Самая длинная подстрока</span>
-                        </div>
-                        <div class="task-row-actions">
-                            <span class="task-difficulty">Python</span>
-                            <a href="task.html" class="link-muted">Просмотр</a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Раздел 02 -->
-            <section class="card">
-                <button class="accordion-btn" type="button">
-                    <h2 class="accordion-title">02 Два указателя</h2>
-                    <svg class="icon-rotate rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </button>
-                <div class="accordion-content">
-                    <div class="task-row">
-                        <div class="task-row-left">
-                            <span class="status-badge status-accepted">✓ Зачтено</span>
-                            <span class="task-row-title">Перемещение нулей</span>
-                        </div>
-                        <div class="task-row-actions">
-                            <a href="task.html" class="link-muted">Смотреть код</a>
-                        </div>
-                    </div>
-                    <div class="task-row">
-                        <div class="task-row-left">
-                            <span class="status-badge status-default">Не начато</span>
-                            <span class="task-row-title">Максимальная площадь</span>
-                        </div>
-                        <div class="task-row-actions">
-                            <a href="task.html" class="link-solve">Решить →</a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Раздел 03 -->
-            <section class="card">
-                <button class="accordion-btn" type="button">
-                    <h2 class="accordion-title">03 Скользящее окно</h2>
-                    <svg class="icon-rotate" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </button>
-                <div class="accordion-content hidden">
-                    <div class="task-row">
-                        <div class="task-row-left">
-                            <span class="status-badge status-default">Не начато</span>
-                            <span class="task-row-title">Максимальное среднее</span>
-                        </div>
-                        <div class="task-row-actions">
-                            <a href="task.html" class="link-solve">Решить →</a>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            <p id="dashboard-message" class="dashboard-message" role="status">Загружаем задачи…</p>
+            <div id="topics" class="dashboard-topics"></div>
         </div>
 
-        <!-- Правая колонка: Виджеты -->
         <aside class="dashboard-col-side">
-            <!-- Прогресс -->
-            <section class="card card-padded">
-                <h3 class="widget-title">Ваш прогресс</h3>
-                <div class="progress-counter">18 <span class="progress-total">/ 75</span></div>
-                <div class="progress-bar-track">
-                    <div class="progress-bar-fill" style="width: 24%;"></div>
+            <section class="card card-padded" aria-labelledby="progress-title">
+                <h2 id="progress-title" class="widget-title">Ваш прогресс</h2>
+                <div class="progress-counter">
+                    <span id="progress-count">—</span> <span id="progress-total" class="progress-total"></span>
                 </div>
-                <div class="stats-list">
-                    <div class="stat-item">
-                        <span class="stat-label">Зачтено</span>
-                        <span class="stat-val-ok">18</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">На проверке</span>
-                        <span class="stat-val-warn">3</span>
-                    </div>
-                    <div class="stat-item">
-                        <span class="stat-label">Осталось</span>
-                        <span class="stat-val-neutral">54</span>
-                    </div>
+                <div id="progress-bar" class="progress-bar-track" role="progressbar" aria-labelledby="progress-title">
+                    <div id="progress-fill" class="progress-bar-fill"></div>
                 </div>
+                <dl class="stats-list">
+                    <div class="stat-item">
+                        <dt class="stat-label">Зачтено</dt>
+                        <dd id="accepted-count" class="stat-val-ok">—</dd>
+                    </div>
+                    <div class="stat-item">
+                        <dt class="stat-label">На проверке</dt>
+                        <dd id="review-count" class="stat-val-warn">—</dd>
+                    </div>
+                    <div class="stat-item">
+                        <dt class="stat-label">Осталось</dt>
+                        <dd id="remaining-count" class="stat-val-neutral">—</dd>
+                    </div>
+                </dl>
             </section>
-
-            <!-- Обратная связь -->
-            <section class="card card-padded">
-                <h3 class="widget-title">Ответы преподавателя</h3>
-                <div class="feedback-box">
-                    <div class="teacher-info">
-                        <div class="teacher-avatar">ДИ</div>
-                        <div class="teacher-meta">
-                            Дмитрий Игоревич<br>
-                            <span class="teacher-time">2 часа назад</span>
-                        </div>
-                    </div>
-                    <p class="feedback-task">Уникальные элементы массива</p>
-                    <p class="feedback-text">«Обрати внимание на ...»</p>
-                </div>
-                <button type="button" class="btn-outline-orange">Перейти к замечаниям</button>
+            <section id="feedback" class="card card-padded" aria-labelledby="feedback-title">
+                <h2 id="feedback-title" class="widget-title">Ответы преподавателя</h2>
+                <div id="teacher-replies"></div>
             </section>
         </aside>
     </main>
 
-    <script src="../js/index.js"></script>
+    <template id="topic-template">
+        <details class="card">
+            <summary class="accordion-btn"><span class="accordion-title"></span></summary>
+            <div class="accordion-content"></div>
+        </details>
+    </template>
+
+    <template id="task-template">
+        <div class="task-row">
+            <div class="task-row-left">
+                <span class="status-badge"></span>
+                <span class="task-row-title"></span>
+            </div>
+            <div class="task-row-actions">
+                <span class="task-difficulty"></span>
+                <a class="link-solve"></a>
+            </div>
+        </div>
+    </template>
+
+    <template id="reply-template">
+        <article class="feedback-box">
+            <div class="teacher-info">
+                <span class="teacher-avatar" aria-hidden="true"></span>
+                <span class="teacher-meta"></span>
+            </div>
+            <p class="feedback-task"></p>
+            <p class="feedback-text"></p>
+            <a class="feedback-link"></a>
+        </article>
+    </template>
+
+    <script type="module" src="/js/index.js"></script>
 </body>
 </html>

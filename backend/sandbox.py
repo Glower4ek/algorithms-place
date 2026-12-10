@@ -1,8 +1,12 @@
 import docker
 import os
 import shutil
+from functools import lru_cache
 
-client = docker.from_env()
+
+@lru_cache(maxsize=1)
+def get_docker_client():
+    return docker.from_env()
 
 def run_test_in_docker(submission_id: int, data: str, input_code: str):
 
@@ -10,7 +14,7 @@ def run_test_in_docker(submission_id: int, data: str, input_code: str):
     guest_dir = f"/sandbox_env/sub_{submission_id}"
 
     try:
-        container = client.containers.get("algo_sandbox_container")
+        container = get_docker_client().containers.get("algo_sandbox_container")
 
         file_path = os.path.join(host_dir, "main.py")
         os.makedirs(host_dir, exist_ok=True)
@@ -36,11 +40,11 @@ def run_test_in_docker(submission_id: int, data: str, input_code: str):
         output_file_path = os.path.join(host_dir, "output.txt")
         program_output = ""
         if os.path.exists(output_file_path):
-            with open(output_file_path, "r", encoding="utf-8") as f:
+            with open(output_file_path, "r", encoding="utf-8", errors="replace") as f:
                 program_output = f.read()
 
         # Возвращаем код выхода, чистый вывод программы и сырой текст time из stderr
-        return result.exit_code, program_output, result.output.decode("utf-8")
+        return result.exit_code, program_output, result.output.decode("utf-8", errors="replace")
 
 
     finally:

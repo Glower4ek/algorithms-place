@@ -88,24 +88,6 @@ body.ide-page {
     text-transform: uppercase;
 }
 
-.ide-notify-btn {
-    background: none;
-    border: none;
-    color: var(--text-light);
-    cursor: pointer;
-    transition: color 0.2s;
-}
-
-.ide-notify-btn:hover {
-    color: var(--urfu-blue);
-}
-
-.ide-notify-btn svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    display: block;
-}
-
 .ide-avatar {
     width: 2rem;
     height: 2rem;
@@ -117,12 +99,10 @@ body.ide-page {
     justify-content: center;
     font-size: 0.75rem;
     font-weight: 700;
-    cursor: pointer;
-    transition: opacity 0.2s;
 }
 
-.ide-avatar:hover {
-    opacity: 0.9;
+.ide-avatar[hidden] {
+    display: none;
 }
 
 /* Рабочая область из 3 колонок */
@@ -167,7 +147,7 @@ body.ide-page {
 
 /* КОЛОНКА 1: Левая панель (список задач) */
 .panel-left {
-    width: 320px;
+    width: min(24%, 320px);
     flex-shrink: 0;
     border-right: 1px solid var(--border-color);
     background-color: #ffffff;
@@ -183,7 +163,6 @@ body.ide-page {
 }
 
 .panel-left-inner {
-    width: 320px;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -192,7 +171,7 @@ body.ide-page {
 
 .panel-left.is-collapsed .panel-left-inner {
     opacity: 0;
-    pointer-events: none;
+    visibility: hidden;
 }
 
 .progress-header {
@@ -215,11 +194,6 @@ body.ide-page {
     margin-bottom: 0.75rem;
 }
 
-.progress-header-count span {
-    font-size: 1.125rem;
-    font-weight: 500;
-}
-
 .mini-progress-track {
     width: 100%;
     background-color: var(--bg-dashboard);
@@ -229,14 +203,10 @@ body.ide-page {
 }
 
 .mini-progress-fill {
-    background-color: #cbd5e1;
+    width: 0;
+    background-color: var(--urfu-orange);
     height: 0.375rem;
     border-radius: 9999px;
-}
-
-.progress-header-hint {
-    font-size: 0.75rem;
-    color: var(--text-muted);
 }
 
 .problems-scroll {
@@ -264,6 +234,8 @@ body.ide-page {
     position: relative;
     transition: background-color 0.2s;
     font-family: inherit;
+    text-decoration: none;
+    gap: 0.75rem;
 }
 
 .problem-item:hover {
@@ -285,38 +257,11 @@ body.ide-page {
     background-color: var(--urfu-orange);
 }
 
-.problem-item-left {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-}
-
-.problem-circle {
-    width: 1rem;
-    height: 1rem;
-    border-radius: 50%;
-    border: 2px solid #cbd5e1;
-    flex-shrink: 0;
-}
-
-.problem-status-icon {
-    width: 1rem;
-    height: 1rem;
-    flex-shrink: 0;
-}
-
-.status-icon-ok {
-    color: #22c55e;
-}
-
-.status-icon-err {
-    color: #ef4444;
-}
-
 .problem-item-name {
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--text-secondary);
+    overflow-wrap: anywhere;
 }
 
 .problem-item.active .problem-item-name {
@@ -326,48 +271,13 @@ body.ide-page {
 
 .problem-item-diff {
     font-size: 0.75rem;
-    font-family: 'JetBrains Mono', monospace;
-    color: var(--text-light);
+    color: var(--text-muted);
+    flex-shrink: 0;
 }
 
-/* =========================================================
-   УТИЛИТЫ ДЛЯ ДИНАМИЧЕСКИХ КНОПОК ИЗ task.js
-   (сохраняют внешний вид строчки "1. Сортировка пузырьком EASY")
-   ========================================================= */
-.flex { display: flex; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.gap-3 { gap: 0.75rem; }
-.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.border-b { border-bottom-width: 1px; border-bottom-style: solid; }
-.border-slate-100 { border-color: #f1f5f9; }
-.transition { transition: background-color 0.2s, color 0.2s; }
-.text-left { text-align: left; }
-.w-full { width: 100%; }
-.w-4 { width: 1rem; }
-.h-4 { height: 1rem; }
-.rounded-full { border-radius: 9999px; }
-.border-2 { border-width: 2px; border-style: solid; }
-.border-slate-300 { border-color: #cbd5e1; }
-.flex-shrink-0 { flex-shrink: 0; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.font-medium { font-weight: 500; }
-.text-slate-700 { color: #334155; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.font-mono { font-family: 'JetBrains Mono', monospace; }
-.text-slate-400 { color: #94a3b8; }
-.hover\:bg-slate-50:hover { background-color: #f8fafc; }
-
-#problems-list > button {
-    background-color: #ffffff;
-    border-top: none;
-    border-left: none;
-    border-right: none;
-    font-family: inherit;
-    cursor: pointer;
-}
-
+.problem-item-diff.status-accepted { color: #15803d; }
+.problem-item-diff.status-pending { color: #9a3412; }
+.problem-item-diff.status-rejected { color: #b91c1c; }
 /* КОЛОНКА 2: Центральная панель (условие задачи) */
 .panel-middle {
     flex: 1;
@@ -385,7 +295,6 @@ body.ide-page {
 }
 
 .panel-middle-inner {
-    min-width: 500px;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -394,7 +303,7 @@ body.ide-page {
 
 .panel-middle.is-collapsed .panel-middle-inner {
     opacity: 0;
-    pointer-events: none;
+    visibility: hidden;
 }
 
 .tabs-bar {
@@ -453,83 +362,19 @@ body.ide-page {
     margin-bottom: 2rem;
 }
 
-.limits-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    margin-bottom: 2rem;
-}
-
-.limit-card {
-    background-color: var(--bg-page);
-    border: 1px solid var(--border-soft);
-    border-radius: 0.75rem;
-    padding: 1rem;
-}
-
-.limit-label {
-    font-size: 0.75rem;
-    color: var(--text-light);
-    margin-bottom: 0.25rem;
-}
-
-.limit-value {
-    font-weight: 600;
-    font-size: 1.125rem;
-    color: #1e293b;
-}
-
 .problem-description {
     font-size: 0.875rem;
     color: #475569;
     line-height: 1.625;
     margin-bottom: 2rem;
-}
-
-.problem-description p {
-    margin-bottom: 1rem;
-}
-
-.section-heading {
-    font-size: 1.125rem;
-    font-weight: 700;
-    color: var(--urfu-blue);
-    margin-bottom: 0.75rem;
-}
-
-.section-text {
-    font-size: 0.875rem;
-    color: #475569;
-    line-height: 1.625;
-    margin-bottom: 2rem;
-}
-
-.example-box {
-    background-color: var(--bg-page);
-    border: 1px solid var(--border-soft);
-    border-radius: 0.75rem;
-    padding: 1.5rem;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-}
-
-.example-label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: var(--text-light);
-    margin-bottom: 0.5rem;
-}
-
-.example-code {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.875rem;
-    color: #1e293b;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* КОЛОНКА 3: Правая панель (редактор кода) */
 .panel-right {
-    width: 540px;
+    width: min(42%, 600px);
+    min-width: 0;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
@@ -537,12 +382,6 @@ body.ide-page {
     box-shadow: -4px 0 12px rgba(0, 0, 0, 0.02);
     z-index: 10;
     transition: all 0.3s ease-in-out;
-}
-
-@media (min-width: 1280px) {
-    .panel-right {
-        width: 600px;
-    }
 }
 
 .panel-right.is-expanded {
@@ -560,7 +399,7 @@ body.ide-page {
     flex-shrink: 0;
 }
 
-.lang-select {
+.editor-language {
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--text-secondary);
@@ -568,18 +407,6 @@ body.ide-page {
     border: 1px solid var(--border-color);
     padding: 0.375rem 0.75rem;
     border-radius: 0.375rem;
-    outline: none;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.lang-select:hover {
-    background-color: var(--bg-dashboard);
-}
-
-.save-status {
-    font-size: 0.75rem;
-    color: var(--text-light);
 }
 
 .editor-filename {
@@ -595,7 +422,8 @@ body.ide-page {
 .editor-container {
     flex: 1;
     display: flex;
-    overflow-y: auto;
+    min-height: 0;
+    overflow: hidden;
     background-color: #ffffff;
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.875rem;
@@ -603,24 +431,35 @@ body.ide-page {
 
 .line-numbers {
     width: 3rem;
+    flex-shrink: 0;
     background-color: #ffffff;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    padding: 1rem 0.75rem 1rem 0;
-    color: #cbd5e1;
+    padding: 1rem 0.75rem 2rem 0;
+    color: var(--text-muted);
     user-select: none;
     border-right: 1px solid var(--border-soft);
+    text-align: right;
+    white-space: pre;
+    overflow: hidden;
 }
 
 .code-area {
     flex: 1;
-    padding: 1rem 0 1rem 1rem;
-    overflow-x: auto;
+    min-width: 0;
+    padding: 1rem;
+    overflow: auto;
     color: var(--urfu-blue);
+    background: #ffffff;
+    border: 0;
+    resize: none;
+    font: inherit;
     white-space: pre;
-    outline: none;
     line-height: 1.5;
+    tab-size: 4;
+}
+
+.code-area:focus-visible {
+    outline: 2px solid var(--urfu-blue);
+    outline-offset: -2px;
 }
 
 .editor-footer {
@@ -658,4 +497,176 @@ body.ide-page {
 .btn-run svg {
     width: 1rem;
     height: 1rem;
+}
+
+.btn-run:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.attempts-heading,
+.attempt-summary,
+.attempt-metrics {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.attempts-heading {
+    color: var(--urfu-blue);
+    margin-bottom: 1rem;
+}
+
+.attempts-heading h2 {
+    font-size: 1.25rem;
+}
+
+.refresh-btn {
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.375rem;
+    color: var(--urfu-blue);
+    background-color: var(--bg-page);
+    cursor: pointer;
+}
+
+.refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.task-message,
+.problems-list {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.task-message:not(:empty) {
+    margin-bottom: 0.75rem;
+}
+
+.problems-list {
+    padding: 0.75rem 0;
+}
+
+.attempt-card {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.75rem;
+    background-color: var(--bg-page);
+}
+
+.attempt-summary {
+    padding: 0.75rem;
+    color: var(--text-main);
+    font-size: 0.875rem;
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+}
+
+.attempt-summary::-webkit-details-marker {
+    display: none;
+}
+
+.attempt-summary::after {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    flex: 0 0 0.45rem;
+    border: solid var(--text-muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.attempt-card[open] > .attempt-summary::after {
+    transform: rotate(-135deg);
+}
+
+.attempt-card[data-status="ACCEPTED"] .attempt-verdict { color: #15803d; }
+.attempt-card[data-status="PENDING"] .attempt-verdict { color: #9a3412; }
+
+.attempt-time {
+    margin-left: auto;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-align: right;
+}
+
+.attempt-content {
+    padding: 0.75rem;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.875rem;
+}
+
+.attempt-metrics {
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 1.5rem;
+}
+
+.attempt-metrics dt {
+    color: var(--text-muted);
+}
+
+.attempt-content h3 {
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+}
+
+.attempt-output,
+.attempt-code,
+.attempt-review {
+    margin-top: 0.75rem;
+}
+
+.attempt-content pre,
+.attempt-review {
+    padding: 0.625rem;
+    border-radius: 0.375rem;
+    background-color: #ffffff;
+    border: 1px solid var(--border-color);
+    overflow: auto;
+}
+
+.attempt-review p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.attempt-review p:empty {
+    display: none;
+}
+
+@media (max-width: 820px) {
+    body.ide-page {
+        height: auto;
+        min-height: 100vh;
+        overflow: auto;
+    }
+
+    .ide-workspace {
+        flex-direction: column;
+        overflow: visible;
+    }
+
+    .panel-left, .panel-middle, .panel-right,
+    .panel-left.is-collapsed, .panel-middle.is-collapsed {
+        width: 100%;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .panel-left { order: 1; }
+    .panel-left.is-collapsed .panel-left-inner,
+    .panel-middle.is-collapsed .panel-middle-inner {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .panel-toggle-btn, .ide-course-name { display: none; }
+    .tabs-bar, .problem-body { padding-inline: 1rem; }
+    .problem-title { font-size: 1.5rem; }
+    .editor-container { height: 14rem; flex: none; }
 }

@@ -7,8 +7,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/common.css">
-    <link rel="stylesheet" href="../css/login.css">
+    <link rel="stylesheet" href="/css/common.css">
+    <link rel="stylesheet" href="/css/login.css">
 </head>
 <body class="auth-page">
 
@@ -26,31 +26,36 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label for="last-name" class="form-label">Фамилия</label>
-                        <input id="last-name" name="last_name" type="text" class="form-input" required placeholder="Караев">
+                        <input id="last-name" name="last_name" type="text" autocomplete="family-name" class="form-input" required placeholder="Караев">
                     </div>
 
                     <div class="form-group">
                         <label for="first-name" class="form-label">Имя</label>
-                        <input id="first-name" name="first_name" type="text" class="form-input" required placeholder="Алексей">
+                        <input id="first-name" name="first_name" type="text" autocomplete="given-name" class="form-input" required placeholder="Алексей">
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label for="middle-name" class="form-label">Отчество</label>
-                    <input id="middle-name" name="middle_name" type="text" class="form-input" required placeholder="Сергеевич">
+                    <input id="middle-name" name="middle_name" type="text" autocomplete="additional-name" class="form-input" placeholder="Сергеевич">
                 </div>
 
                 <div class="form-group">
                     <label for="email" class="form-label">Электронная почта</label>
-                    <input id="email" name="email" type="email" class="form-input" required placeholder="user@example.com">
+                    <input id="email" name="email" type="email" autocomplete="username" class="form-input" required placeholder="user@example.com">
                 </div>
 
                 <div class="form-group">
                     <label for="password" class="form-label">Пароль</label>
-                    <input id="password" name="password" type="password" class="form-input" required placeholder="••••••••••••">
+                    <input id="password" name="password" type="password" autocomplete="new-password" class="form-input" required placeholder="••••••••••••">
                 </div>
 
-                <p id="error-msg" class="form-error hidden"></p>
+                <div class="form-group">
+                    <label for="invite-code" class="form-label">Код приглашения группы</label>
+                    <input id="invite-code" name="invite_code" type="text" class="form-input" autocomplete="off" spellcheck="false" required>
+                </div>
+
+                <p id="error-msg" class="form-error hidden" role="alert"></p>
 
                 <button type="submit" class="btn-submit">Создать аккаунт</button>
             </form>
@@ -61,7 +66,7 @@
                 </div>
 
                 <div class="auth-help">
-                    <a href="login.html" class="auth-link">Войти в систему</a>
+                    <a href="/login" class="auth-link">Войти в систему</a>
                 </div>
             </div>
         </main>
@@ -71,6 +76,6 @@
         </footer>
     </div>
 
-    <script src="../js/reg.js"></script>
+    <script type="module" src="/js/reg.js"></script>
 </body>
 </html>

@@ -59,41 +59,41 @@ body.teacher-page {
     border-bottom-color: var(--urfu-orange);
 }
 
-.topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
+.topbar-actions,
 .user-profile {
     display: flex;
     align-items: center;
     gap: 0.75rem;
 }
 
+.user-profile {
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
 .user-avatar {
-    width: 2rem;
+    display: grid;
+    flex: 0 0 2rem;
+    place-items: center;
     height: 2rem;
     border-radius: 50%;
     background-color: var(--urfu-blue);
     color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
     font-size: 0.75rem;
-}
-
-.user-name {
-    font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 700;
 }
 
 .btn-logout {
-    background: none;
-    border: none;
-    font-size: 0.75rem;
-    color: var(--text-light);
+    padding: 0.5rem 0.75rem;
+    background: var(--bg-page);
+    border: 1px solid var(--border-color);
+    border-radius: 0.5rem;
+    font-family: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
     cursor: pointer;
     margin-left: 0.5rem;
     transition: color 0.2s;
@@ -116,7 +116,7 @@ body.teacher-page {
 /* Верхние карточки метрик */
 .stats-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.25rem;
 }
 
@@ -128,20 +128,11 @@ body.teacher-page {
     box-shadow: var(--shadow-sm);
 }
 
-.stat-card-accent {
-    background-color: var(--urfu-blue);
-    color: #ffffff;
-}
-
 .stat-card-label {
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-muted);
     margin-bottom: 0.375rem;
-}
-
-.stat-card-accent .stat-card-label {
-    color: #bfdbfe;
 }
 
 .stat-card-value {
@@ -150,26 +141,18 @@ body.teacher-page {
     color: var(--urfu-blue);
 }
 
-.stat-card-accent .stat-card-value {
-    color: #ffffff;
-}
-
-.stat-card-value.mono {
-    font-family: 'JetBrains Mono', monospace;
-    letter-spacing: 0.05em;
-}
-
 /* Сетки и карточки */
 .two-col-grid {
     display: grid;
-    grid-template-columns: 1fr 1.2fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: 2rem;
     align-items: start;
 }
 
-.single-col-wrap {
-    max-width: 42rem;
-    margin: 0 auto;
+.card-stack {
+    display: grid;
+    gap: 2rem;
+    min-width: 0;
 }
 
 .card {
@@ -195,17 +178,21 @@ body.teacher-page {
     font-size: 1.25rem;
     font-weight: 700;
     color: var(--urfu-blue);
+    margin-bottom: 1rem;
+}
+
+.card-title:has(+ .card-subtitle) {
     margin-bottom: 0.25rem;
+}
+
+.card-header-row .card-title {
+    margin-bottom: 0;
 }
 
 .card-subtitle {
     font-size: 0.875rem;
     color: var(--text-muted);
     margin-bottom: 1.25rem;
-}
-
-.card-header-row .card-subtitle {
-    margin-bottom: 0;
 }
 
 /* Формы */
@@ -217,7 +204,7 @@ body.teacher-page {
 
 .form-row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
 }
 
@@ -258,14 +245,15 @@ body.teacher-page {
     box-shadow: 0 0 0 2px var(--urfu-orange);
 }
 
-.input-sm {
-    width: 8.5rem;
-    padding: 0.45rem 0.75rem;
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
 }
 
-.lookup-box {
-    display: flex;
-    gap: 0.5rem;
+#create-group-form {
+    margin-top: 1.25rem;
 }
 
 /* Уведомления форм */
@@ -284,6 +272,11 @@ body.teacher-page {
 .form-msg.error {
     background-color: var(--status-err-bg);
     color: var(--status-err-text);
+}
+
+.form-msg.notice {
+    background-color: var(--status-warn-bg);
+    color: var(--text-secondary);
 }
 
 /* Кнопки */
@@ -355,6 +348,11 @@ body.teacher-page {
     opacity: 0.9;
 }
 
+.teacher-form button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 /* Списки задач и посылок */
 .items-list {
     display: flex;
@@ -366,10 +364,13 @@ body.teacher-page {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.75rem;
     padding: 0.875rem 1rem;
     border: 1px solid var(--border-soft);
     border-radius: 0.75rem;
     background-color: var(--bg-page);
+    font: inherit;
+    text-align: left;
     cursor: pointer;
     transition: border-color 0.2s, background-color 0.2s;
 }
@@ -388,6 +389,12 @@ body.teacher-page {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.list-item-sub:empty {
+    display: none;
 }
 
 .list-item-title {
@@ -407,6 +414,7 @@ body.teacher-page {
     font-size: 0.75rem;
     font-weight: 700;
     font-family: 'JetBrains Mono', monospace;
+    text-align: center;
 }
 
 .badge-ok {
@@ -433,7 +441,17 @@ body.teacher-page {
     text-align: center;
     padding: 2rem 1rem;
     font-size: 0.875rem;
-    color: var(--text-light);
+    color: var(--text-muted);
+}
+
+.review-results {
+    margin-top: 1.5rem;
+}
+
+.list-heading {
+    font-size: 1rem;
+    color: var(--urfu-blue);
+    overflow-wrap: anywhere;
 }
 
 /* Окно предпросмотра кода */
@@ -451,6 +469,7 @@ body.teacher-page {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.5rem;
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.75rem;
     font-weight: 600;
@@ -463,25 +482,59 @@ body.teacher-page {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.8125rem;
     color: var(--urfu-blue);
-    overflow-x: auto;
-    min-height: 11rem;
+    overflow: auto;
+    min-height: 7rem;
     max-height: 18rem;
     line-height: 1.5;
 }
 
+.code-preview-content.output-preview {
+    min-height: 4rem;
+}
+
 @media (max-width: 1024px) {
-    .stats-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
     .two-col-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 840px) {
+    .topbar {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+    .topbar-nav {
+        order: 1;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 0.375rem 1.25rem;
     }
 }
 
 @media (max-width: 640px) {
-    .stats-grid,
     .form-row,
     .btn-group-row {
         grid-template-columns: 1fr;
+    }
+    .topbar,
+    .teacher-main {
+        padding: 1rem;
+    }
+    .card-padded,
+    .stat-card {
+        padding: 1rem;
+    }
+    .topbar-logo {
+        height: 2rem;
+    }
+    .topbar-brand {
+        gap: 0.5rem;
+    }
+    .topbar-title {
+        font-size: 0.875rem;
+    }
+    .topbar-actions {
+        flex: 1 1 100%;
+        justify-content: space-between;
     }
 }
