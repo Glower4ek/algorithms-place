@@ -44,6 +44,7 @@ class Problem(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String(120))
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    starter_code: Mapped[str | None] = mapped_column(Text, nullable=True)
     difficulty: Mapped[str] = mapped_column(String(30))
     topic_id: Mapped[int] = mapped_column(ForeignKey("topics.id"))
 

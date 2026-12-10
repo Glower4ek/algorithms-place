@@ -4,6 +4,12 @@ const $ = id => document.getElementById(id);
 const catalog = { groups: [], problems: [], topics: [] };
 const dateFormat = new Intl.DateTimeFormat('ru', { dateStyle: 'short', timeStyle: 'short' });
 const numberFormat = new Intl.NumberFormat('ru');
+const reservedTemplateNames = new Set([
+    'False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class',
+    'continue', 'def', 'del', 'elif', 'else', 'except', 'finally', 'for', 'from',
+    'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass',
+    'raise', 'return', 'try', 'while', 'with', 'yield', '__debug__', 'input',
+]);
 
 const difficulties = {
     EASY: ['Лёгкая', 'ok'],
@@ -189,19 +195,44 @@ function rememberCatalogItem(key, item) {
     renderCatalogs();
 }
 
+function fillStarterCode() {
+    const inputNames = $('starter-input-names');
+    const names = (inputNames.value.trim() || 'value').split(',').map(name => name.trim());
+    const normalizedNames = names.map(name => name.normalize('NFKC'));
+    const invalidName = names.some(name => !/^[_\p{XID_Start}]\p{XID_Continue}*$/u.test(name));
+    if (invalidName || normalizedNames.some(name => reservedTemplateNames.has(name))
+        || new Set(normalizedNames).size !== names.length) {
+        showMessage('create-problem-msg', 'Укажите разные имена переменных Python через запятую. Имя input используется для чтения.');
+        inputNames.focus();
+        return;
+    }
+
+    const editor = $('problem-starter-code');
+    const lines = names.map(name => `${name} = input()`);
+    editor.value = [...lines, '', '# Напишите решение здесь', ''].join('\n');
+    editor.focus();
+    editor.setSelectionRange(editor.value.length, editor.value.length);
+    showMessage('create-problem-msg', '');
+}
+
 function bindManagementForms() {
+    $('fill-starter-code').addEventListener('click', fillStarterCode);
     bindForm('create-problem-form', 'create-problem-msg', async () => {
         const title = $('problem-title').value.trim();
         const description = $('problem-description').value.trim();
+        const starterCode = $('problem-starter-code').value;
         if (!title || !description) throw new Error('Укажите название и условие задачи.');
         const problem = await post('/problems/create', {
             title,
             description,
             difficulty: $('problem-difficulty').value,
             topic_id: Number($('problem-topic-id').value),
+            starter_code: starterCode.trim() ? starterCode : null,
         }, 'Не удалось создать задачу');
         $('problem-title').value = '';
         $('problem-description').value = '';
+        $('starter-input-names').value = '';
+        $('problem-starter-code').value = '';
         rememberCatalogItem('problems', problem);
         $('test-problem-id').value = problem.id;
         $('link-problem-id').value = problem.id;

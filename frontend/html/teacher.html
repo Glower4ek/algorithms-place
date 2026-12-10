@@ -74,6 +74,17 @@
                                 <label for="problem-description" class="form-label">Условие, формат ввода и вывода</label>
                                 <textarea id="problem-description" class="form-textarea" rows="6" required></textarea>
                             </div>
+                            <div class="form-group">
+                                <label for="starter-input-names" class="form-label">Имена переменных для шаблона через запятую</label>
+                                <div class="starter-template-controls">
+                                    <input id="starter-input-names" type="text" class="form-input" placeholder="word1, word2" autocomplete="off" spellcheck="false">
+                                    <button id="fill-starter-code" type="button" class="btn-secondary">Шаблон с input()</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="problem-starter-code" class="form-label">Стартовый код</label>
+                                <textarea id="problem-starter-code" class="form-textarea starter-code-input" rows="5" placeholder="Необязательно" spellcheck="false" autocapitalize="off"></textarea>
+                            </div>
                             <div id="create-problem-msg" class="form-msg hidden" role="status"></div>
                             <button type="submit" class="btn-primary">Создать задачу</button>
                         </form>

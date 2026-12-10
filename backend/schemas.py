@@ -70,11 +70,13 @@ class ProblemExample(BaseModel):
 
 class ProblemDetailResponse(ProblemResponse):
     examples: list[ProblemExample]
+    starter_code: str | None = None
 
 
 class ProblemCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     description: str | None = None
+    starter_code: str | None = None
     difficulty: str = Field(min_length=1, max_length=30)
     topic_id: int
 
