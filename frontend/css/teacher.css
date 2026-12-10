@@ -208,10 +208,32 @@ body.teacher-page {
     gap: 1rem;
 }
 
-.starter-template-controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.5rem;
+.problem-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+    min-inline-size: 0;
+    border: 0;
+}
+
+.problem-template-button {
+    align-self: flex-start;
+}
+
+.problem-form-actions {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.problem-form-actions .btn-primary {
+    flex: 1;
+    width: auto;
+}
+
+.problem-form-actions button:disabled,
+.problem-list-row > .btn-secondary:disabled {
+    opacity: 0.6;
+    cursor: default;
 }
 
 .form-group {
@@ -377,6 +399,13 @@ body.teacher-page {
     gap: 0.625rem;
 }
 
+.problem-list-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 .list-item {
     display: flex;
     justify-content: space-between;
@@ -530,7 +559,6 @@ body.teacher-page {
 
 @media (max-width: 640px) {
     .form-row,
-    .starter-template-controls,
     .btn-group-row {
         grid-template-columns: 1fr;
     }
@@ -554,5 +582,15 @@ body.teacher-page {
     .topbar-actions {
         flex: 1 1 100%;
         justify-content: space-between;
+    }
+}
+
+@media (max-width: 390px) {
+    .problem-list-row {
+        grid-template-columns: 1fr;
+    }
+
+    .problem-list-row > .btn-secondary {
+        justify-self: end;
     }
 }

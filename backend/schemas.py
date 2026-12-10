@@ -3,6 +3,7 @@ from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator, AliasChoices, BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
+from typing_extensions import TypedDict
 
 from backend.models import ReviewStatus
 from backend.problem_input import InputFormat
@@ -75,12 +76,25 @@ class ProblemDetailResponse(ProblemResponse):
     starter_code: str | None = None
 
 
+ProblemTitle = Annotated[str, Field(min_length=1, max_length=120)]
+ProblemDifficulty = Annotated[str, Field(min_length=1, max_length=30)]
+
+
 class ProblemCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=120)
+    title: ProblemTitle
     description: str | None = None
     starter_code: str | None = None
     input_format: InputFormat | None = None
-    difficulty: str = Field(min_length=1, max_length=30)
+    difficulty: ProblemDifficulty
+    topic_id: int
+
+
+class ProblemUpdate(TypedDict, total=False):
+    title: ProblemTitle
+    description: str | None
+    starter_code: str | None
+    input_format: InputFormat | None
+    difficulty: ProblemDifficulty
     topic_id: int
 
 

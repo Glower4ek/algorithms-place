@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.dependencies import check_teacher_role, get_current_user, get_db
 from backend.models import Group, GroupProblemLink, Problem, Test, Topic, UsersRole
-from backend.problem_input import prepare_stdin
+from backend.problem_input import InputFormat, prepare_stdin
 from backend.schemas import (
     CurrentUser,
     GroupCreate,
@@ -17,6 +17,7 @@ from backend.schemas import (
     ProblemCreate,
     ProblemDetailResponse,
     ProblemResponse,
+    ProblemUpdate,
     TestCreate,
     TestResponse,
     TopicCreate,
@@ -27,15 +28,10 @@ from backend.schemas import (
 router = APIRouter()
 
 
-@router.get("/problems/{id}", response_model=ProblemDetailResponse, tags=["Задачи"])
-def get_single_problem(id: int, db: Session = Depends(get_db)):
-    problem = db.get(Problem, id)
-    if problem is None:
-        raise HTTPException(status_code=404, detail="Задача не найдена")
-
+def problem_details(problem: Problem, db: Session) -> ProblemDetailResponse:
     examples = db.execute(
         select(Test.input_data, Test.output_data)
-        .where(Test.problem_id == id, Test.is_hidden.is_(False))
+        .where(Test.problem_id == problem.id, Test.is_hidden.is_(False))
         .order_by(Test.id)
     ).mappings().all()
     return ProblemDetailResponse.model_validate({
@@ -43,6 +39,45 @@ def get_single_problem(id: int, db: Session = Depends(get_db)):
         "examples": examples,
         "starter_code": problem.starter_code,
     })
+
+
+@router.get("/problems/{id}", response_model=ProblemDetailResponse, tags=["Задачи"])
+def get_single_problem(id: int, db: Session = Depends(get_db)):
+    problem = db.get(Problem, id)
+    if problem is None:
+        raise HTTPException(status_code=404, detail="Задача не найдена")
+    return problem_details(problem, db)
+
+
+@router.patch("/problems/{id}", response_model=ProblemDetailResponse, tags=["Задачи"])
+def update_problem(
+    id: int,
+    changes: ProblemUpdate,
+    db: Session = Depends(get_db),
+    teacher: CurrentUser = Depends(check_teacher_role),
+):
+    # Keep the input format and existing tests consistent with concurrent test creation.
+    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    problem = db.get(Problem, id)
+    if problem is None:
+        raise HTTPException(status_code=404, detail="Задача не найдена")
+    if "topic_id" in changes and db.get(Topic, changes["topic_id"]) is None:
+        raise HTTPException(status_code=404, detail="Тема не найдена")
+
+    previous_format = problem.resolved_input_format
+    for name, value in changes.items():
+        setattr(problem, name, value)
+    if previous_format != InputFormat.CSV and problem.resolved_input_format == InputFormat.CSV:
+        inputs = db.scalars(select(Test.input_data).where(Test.problem_id == id))
+        try:
+            for input_data in inputs:
+                prepare_stdin(input_data, InputFormat.CSV)
+        except CSVError as error:
+            raise HTTPException(status_code=422, detail="В одном из тестов неверный формат входных данных для CSV.") from error
+
+    result = problem_details(problem, db)
+    db.commit()
+    return result
 
 
 @router.get("/problems", response_model=list[ProblemResponse], tags=["Задачи"])
@@ -88,6 +123,7 @@ def link_problem_to_group(
 
 @router.post("/problems/{id}/tests", response_model=TestResponse, status_code=status.HTTP_201_CREATED, tags=["Задачи"])
 def create_test(id: int, item: TestCreate, db: Session = Depends(get_db), teacher: CurrentUser = Depends(check_teacher_role)):
+    db.connection().exec_driver_sql("BEGIN IMMEDIATE")
     problem = db.get(Problem, id)
     if problem is None:
         raise HTTPException(status_code=404, detail="Задача не найдена")
