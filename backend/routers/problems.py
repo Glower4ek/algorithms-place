@@ -1,3 +1,4 @@
+from csv import Error as CSVError
 from secrets import token_hex
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.dependencies import check_teacher_role, get_current_user, get_db
 from backend.models import Group, GroupProblemLink, Problem, Test, Topic, UsersRole
+from backend.problem_input import prepare_stdin
 from backend.schemas import (
     CurrentUser,
     GroupCreate,
@@ -86,8 +88,13 @@ def link_problem_to_group(
 
 @router.post("/problems/{id}/tests", response_model=TestResponse, status_code=status.HTTP_201_CREATED, tags=["Задачи"])
 def create_test(id: int, item: TestCreate, db: Session = Depends(get_db), teacher: CurrentUser = Depends(check_teacher_role)):
-    if db.get(Problem, id) is None:
+    problem = db.get(Problem, id)
+    if problem is None:
         raise HTTPException(status_code=404, detail="Задача не найдена")
+    try:
+        prepare_stdin(item.input_data, problem.resolved_input_format)
+    except CSVError as error:
+        raise HTTPException(status_code=422, detail="Проверьте разделители и кавычки во входных данных теста.") from error
     test = Test(problem_id=id, **item.model_dump())
     db.add(test)
     db.commit()

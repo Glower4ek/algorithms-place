@@ -13,6 +13,8 @@ with engine.begin() as connection:
     # FastAPI and Celery can both open the database during startup.
     connection.exec_driver_sql("BEGIN IMMEDIATE")
     Base.metadata.create_all(connection)
-    columns = inspect(connection).get_columns("problems")
-    if not any(column["name"] == "starter_code" for column in columns):
+    columns = {column["name"] for column in inspect(connection).get_columns("problems")}
+    if "starter_code" not in columns:
         connection.exec_driver_sql("ALTER TABLE problems ADD COLUMN starter_code TEXT")
+    if "input_format" not in columns:
+        connection.exec_driver_sql("ALTER TABLE problems ADD COLUMN input_format VARCHAR(3)")
