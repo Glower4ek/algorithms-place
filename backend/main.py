@@ -33,6 +33,21 @@ def get_my_submissions(db: Session = Depends(get_db), current_user: User = Depen
 
     return submissions
 
+#для учителя
+@app.get("/submissions", response_model=list[SubmissionResponse], tags=["Решения"])
+def get_all_submissions(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "TEACHER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Доступ разрешён только преподавателю"
+        )
+
+    stmt = select(Submission).order_by(Submission.id.desc())
+    return db.scalars(stmt).all()
+
 
 @app.get("/submissions/{id}", response_model=SubmissionResponse, tags=["Решения"])
 def get_single_submission(id: int, db: Session = Depends(get_db)):
@@ -46,12 +61,12 @@ def get_single_submission(id: int, db: Session = Depends(get_db)):
 
 
 @app.post("/submissions", response_model=SubmissionResponse, status_code=status.HTTP_201_CREATED, tags=["Решения"])
-def create_submission(item: SubmissionCreate, db: Session = Depends(get_db)):
+def create_submission(item: SubmissionCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     new_submission = Submission(
         input_code=item.input_code,
         problem_id=item.problem_id,
         notes=item.notes,
-        user_id=1
+        user_id=current_user.id
     )
     db.add(new_submission)
     db.commit()
@@ -60,6 +75,28 @@ def create_submission(item: SubmissionCreate, db: Session = Depends(get_db)):
     process_submission_dummy.delay(new_submission.id)
 
     return new_submission
+
+@app.post("/submissions/{id}/review", tags=["Решения"])
+def review_submission(
+    id: int,
+    payload: SimpleReview,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "TEACHER":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Доступ разрешён только преподавателю"
+        )
+
+    sub = db.scalar(select(Submission).where(Submission.id == id))
+    if not sub:
+        raise HTTPException(status_code=404, detail="Решение не найдено")
+
+    sub.status = payload.status
+    sub.notes = payload.comment
+    db.commit()
+    return {"status": sub.status}
 
 
 @app.get("/problems/{id}", response_model=ProblemResponse, tags=["Проблемы"])

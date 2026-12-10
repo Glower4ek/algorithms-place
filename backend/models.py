@@ -84,6 +84,11 @@ class Submission(Base):
     problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
 
+    # Связи для получения ФИО студента, названия задачи и ревью
+    user: Mapped["User"] = relationship()
+    problem: Mapped["Problem"] = relationship()
+    reviews: Mapped[list["Review"]] = relationship()
+
 class ReviewStatus(enum.Enum):
     ACCEPTED = "Accepted"
     INCORRECT = "Incorrect"

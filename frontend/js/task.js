@@ -72,31 +72,60 @@ function renderProblemDetails(problem) {
     document.getElementById('problem-description').innerHTML = `<p>${problem.description}</p>`;
 }
 
+
 // 4. Получение списка задач с сервера
 async function getData() {
+    const token = getAuthToken();
+    if (!token) {
+        window.location.href = 'login.html';
+        return;
+    }
+
     try {
         const response = await fetch('http://127.0.0.1:8000/problems', {
             headers: {
-                'Authorization': `Bearer ${getAuthToken()}`
+                'Authorization': `Bearer ${token}`
             }
         });
-        const data = await response.json();
 
+        if (response.status === 401) {
+            localStorage.removeItem('token');
+            window.location.href = 'login.html';
+            return;
+        }
+
+        if (!response.ok) {
+            console.error('Ошибка сервера:', response.status);
+            return;
+        }
+
+        const data = await response.json();
         const listContainer = document.getElementById('problems-list');
+
+        if (!Array.isArray(data) || data.length === 0) {
+            listContainer.innerHTML = '<div style="padding: 16px; color: #64748B; font-size: 14px;">Для вашей группы пока нет назначенных задач</div>';
+            return;
+        }
+
         listContainer.innerHTML = '';
 
         data.forEach((problem, index) => {
             const btn = document.createElement('button');
-            btn.className = 'flex items-center justify-between px-6 py-4 hover:bg-slate-50 border-b border-slate-100 transition text-left w-full';
+            btn.className = 'problem-item' + (index === 0 ? ' active' : '');
             btn.innerHTML = `
-                <div class="flex items-center gap-3">
-                    <div class="w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0"></div>
-                    <span class="text-sm font-medium text-slate-700">${problem.id}. ${problem.title}</span>
+                <div class="problem-item-left">
+                    <div class="problem-circle"></div>
+                    <span class="problem-item-name">${problem.id}. ${problem.title}</span>
                 </div>
-                <span class="text-xs font-mono text-slate-400">${problem.difficulty || ''}</span>
+                <span class="problem-item-diff">${problem.difficulty || '—'}</span>
             `;
 
-            btn.addEventListener('click', () => renderProblemDetails(problem));
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.problem-item').forEach(el => el.classList.remove('active'));
+                btn.classList.add('active');
+                renderProblemDetails(problem);
+            });
+
             listContainer.appendChild(btn);
 
             if (index === 0) {
