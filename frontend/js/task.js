@@ -18,6 +18,10 @@ let problemId = readId('id');
 let attemptToReveal = readId('submission');
 let problemReady = false;
 let attemptsReady = false;
+let starterCode = '';
+let latestAttemptCode = null;
+let draftKey = null;
+let editorEdited = false;
 let sending = false;
 let loadingAttempts = false;
 let currentStatus = null;
@@ -69,6 +73,49 @@ function updateLineNumbers() {
     const lineNumbers = element('line-numbers');
     lineNumbers.textContent = editor.value.split('\n').map((_, index) => index + 1).join('\n');
     lineNumbers.scrollTop = editor.scrollTop;
+}
+
+function initializeEditor() {
+    if (!problemReady || !attemptsReady || editorEdited) return;
+
+    element('code-editor').value = latestAttemptCode ?? starterCode;
+    updateLineNumbers();
+}
+
+function restoreDraft() {
+    if (draftKey === null) return;
+
+    try {
+        const draft = localStorage.getItem(draftKey);
+        if (draft === null) return;
+        element('code-editor').value = draft;
+        editorEdited = true;
+        updateLineNumbers();
+    } catch {
+        // A blocked local store still allows editing and server-side submissions.
+    }
+}
+
+function saveDraft(event) {
+    editorEdited = true;
+    updateLineNumbers();
+    if (draftKey === null) return;
+
+    try {
+        localStorage.setItem(draftKey, event.currentTarget.value);
+    } catch {
+        // Keep the current editor contents when the draft cannot be saved.
+    }
+}
+
+function clearSubmittedDraft(code) {
+    if (draftKey === null || element('code-editor').value !== code) return;
+
+    try {
+        if (localStorage.getItem(draftKey) === code) localStorage.removeItem(draftKey);
+    } catch {
+        // A successful submission remains available in the attempt history.
+    }
 }
 
 function renderSidebar(problems, progress) {
@@ -175,7 +222,9 @@ async function loadProblem() {
         element('problem-description').textContent = problem.description || 'Условие пока отсутствует.';
         renderExamples(problem.examples ?? []);
         document.title = `${problem.title} / Алгоритмы`;
+        starterCode = problem.starter_code ?? '';
         problemReady = true;
+        initializeEditor();
         element('code-editor').disabled = false;
     } catch (error) {
         element('problem-title').textContent = error.message;
@@ -265,12 +314,12 @@ async function refreshAttempts(refreshSidebar = false) {
         const history = await response.json();
         const wasPending = currentStatus === 'PENDING';
         currentStatus = history.current_status;
-        if (!attemptsReady && !element('code-editor').value && history.latest_attempt?.input_code) {
-            element('code-editor').value = history.latest_attempt.input_code;
-            updateLineNumbers();
+        if (!attemptsReady) {
+            latestAttemptCode = history.latest_attempt?.input_code ?? null;
+            attemptsReady = true;
+            initializeEditor();
+            showSubmissionMessage('');
         }
-        if (!attemptsReady) showSubmissionMessage('');
-        attemptsReady = true;
         renderAttempts(history.attempts);
         message.textContent = history.attempts.length ? '' : 'Вы ещё не отправляли решения.';
 
@@ -294,7 +343,8 @@ async function refreshAttempts(refreshSidebar = false) {
 async function sendSolution() {
     if (element('submit-btn').disabled) return;
     const editor = element('code-editor');
-    if (!editor.value.trim()) {
+    const submittedCode = editor.value;
+    if (!submittedCode.trim()) {
         showSubmissionMessage('Введите код решения.');
         editor.focus();
         return;
@@ -309,11 +359,12 @@ async function sendSolution() {
         const response = await apiFetch('/submissions', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ problem_id: problemId, input_code: editor.value }),
+            body: JSON.stringify({ problem_id: problemId, input_code: submittedCode }),
         });
         if (!response.ok) throw new Error(await responseError(response, 'Не удалось отправить решение.'));
 
         const attempt = await response.json();
+        clearSubmittedDraft(submittedCode);
         currentStatus = attempt.status;
         showSubmissionMessage(verdictLabels[attempt.status] || attempt.status);
         attemptToReveal = attempt.id;
@@ -329,14 +380,17 @@ async function sendSolution() {
 }
 
 function openTask() {
+    if (student.sub != null) draftKey = `algorithms:draft:${student.sub}:${problemId}`;
+    restoreDraft();
     loadProblem();
     refreshAttempts();
 }
 
-if (requireRole('STUDENT')) {
+const student = requireRole('STUDENT');
+if (student) {
     initPanels();
     const editor = element('code-editor');
-    editor.addEventListener('input', updateLineNumbers);
+    editor.addEventListener('input', saveDraft);
     editor.addEventListener('scroll', () => {
         element('line-numbers').scrollTop = editor.scrollTop;
     });

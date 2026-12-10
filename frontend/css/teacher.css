@@ -208,6 +208,12 @@ body.teacher-page {
     gap: 1rem;
 }
 
+.starter-template-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+}
+
 .form-group {
     display: flex;
     flex-direction: column;
@@ -237,6 +243,11 @@ body.teacher-page {
 .form-textarea {
     resize: vertical;
     line-height: 1.5;
+}
+
+.starter-code-input {
+    font-family: 'JetBrains Mono', monospace;
+    tab-size: 4;
 }
 
 .form-input:focus,
@@ -513,6 +524,7 @@ body.teacher-page {
 
 @media (max-width: 640px) {
     .form-row,
+    .starter-template-controls,
     .btn-group-row {
         grid-template-columns: 1fr;
     }

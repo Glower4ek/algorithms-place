@@ -39,6 +39,7 @@ def get_single_problem(id: int, db: Session = Depends(get_db)):
     return ProblemDetailResponse.model_validate({
         **ProblemResponse.model_validate(problem).model_dump(),
         "examples": examples,
+        "starter_code": problem.starter_code,
     })
 
 
