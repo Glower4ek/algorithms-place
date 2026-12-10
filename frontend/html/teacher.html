@@ -50,50 +50,62 @@
             <div class="two-col-grid">
                 <div class="card-stack">
                     <div class="card card-padded">
-                        <h2 class="card-title">Новая задача</h2>
+                        <h2 class="card-title" id="problem-form-title">Новая задача</h2>
                         <form id="create-problem-form" class="teacher-form">
-                            <div class="form-group">
-                                <label for="problem-title" class="form-label">Название задачи</label>
-                                <input id="problem-title" class="form-input" maxlength="120" required>
-                            </div>
-                            <div class="form-row">
+                            <fieldset id="problem-fields" class="problem-fields">
                                 <div class="form-group">
-                                    <label for="problem-difficulty" class="form-label">Сложность</label>
-                                    <select id="problem-difficulty" class="form-input">
-                                        <option value="EASY">Лёгкая</option>
-                                        <option value="MEDIUM">Средняя</option>
-                                        <option value="HARD">Сложная</option>
+                                    <label for="problem-title" class="form-label">Название задачи</label>
+                                    <input id="problem-title" class="form-input" maxlength="120" required>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="problem-difficulty" class="form-label">Сложность</label>
+                                        <select id="problem-difficulty" class="form-input">
+                                            <option value="EASY">Лёгкая</option>
+                                            <option value="MEDIUM">Средняя</option>
+                                            <option value="HARD">Сложная</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="problem-topic-id" class="form-label">Тема</label>
+                                        <select id="problem-topic-id" class="form-input" required></select>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="problem-description" class="form-label">Условие, формат ввода и вывода</label>
+                                    <textarea id="problem-description" class="form-textarea" rows="6" required></textarea>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="starter-input-names" class="form-label">Переменные через запятую</label>
+                                        <input id="starter-input-names" type="text" class="form-input" placeholder="a, b" autocomplete="off" spellcheck="false">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="starter-value-type" class="form-label">Тип значений для шаблона</label>
+                                        <select id="starter-value-type" class="form-input">
+                                            <option value="STRING">Строки</option>
+                                            <option value="INTEGER">Целые числа</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button id="fill-starter-code" type="button" class="btn-secondary problem-template-button">Шаблон с input()</button>
+                                <div class="form-group">
+                                    <label for="problem-input-format" class="form-label">Формат входных данных</label>
+                                    <select id="problem-input-format" class="form-input">
+                                        <option value="RAW">Как записано в тесте</option>
+                                        <option value="CSV">Значения через запятую</option>
                                     </select>
                                 </div>
                                 <div class="form-group">
-                                    <label for="problem-topic-id" class="form-label">Тема</label>
-                                    <select id="problem-topic-id" class="form-input" required></select>
+                                    <label for="problem-starter-code" class="form-label">Стартовый код</label>
+                                    <textarea id="problem-starter-code" class="form-textarea starter-code-input" rows="5" placeholder="Необязательно" spellcheck="false" autocapitalize="off"></textarea>
                                 </div>
-                            </div>
-                            <div class="form-group">
-                                <label for="problem-description" class="form-label">Условие, формат ввода и вывода</label>
-                                <textarea id="problem-description" class="form-textarea" rows="6" required></textarea>
-                            </div>
-                            <div class="form-group">
-                                <label for="starter-input-names" class="form-label">Имена переменных для шаблона через запятую</label>
-                                <div class="starter-template-controls">
-                                    <input id="starter-input-names" type="text" class="form-input" placeholder="word1, word2" autocomplete="off" spellcheck="false">
-                                    <button id="fill-starter-code" type="button" class="btn-secondary">Шаблон с input()</button>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label for="problem-input-format" class="form-label">Формат входных данных</label>
-                                <select id="problem-input-format" class="form-input">
-                                    <option value="RAW">Как записано в тесте</option>
-                                    <option value="CSV">Значения через запятую</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="problem-starter-code" class="form-label">Стартовый код</label>
-                                <textarea id="problem-starter-code" class="form-textarea starter-code-input" rows="5" placeholder="Необязательно" spellcheck="false" autocapitalize="off"></textarea>
-                            </div>
+                            </fieldset>
                             <div id="create-problem-msg" class="form-msg hidden" role="status"></div>
-                            <button type="submit" class="btn-primary">Создать задачу</button>
+                            <div class="problem-form-actions">
+                                <button id="save-problem" type="submit" class="btn-primary">Создать задачу</button>
+                                <button id="cancel-problem-edit" type="button" class="btn-secondary" hidden>Отмена</button>
+                            </div>
                         </form>
                     </div>
 

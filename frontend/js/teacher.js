@@ -36,6 +36,7 @@ let reviewRequest = 0;
 let reviewPending = false;
 let reviewGroupId = '';
 let problemGroupId = '';
+let problemEdit = null;
 
 async function request(path, fallback, options) {
     const response = await apiFetch(path, options);
@@ -136,10 +137,18 @@ function updateTestInputFormat() {
     $('test-input').placeholder = commaSeparated ? '1, 2' : '';
 }
 
+function updateProblemTopicRequirement() {
+    const select = $('problem-topic-id');
+    const hasTopic = catalog.topics.some(topic => topic.id === problemEdit?.problem?.topic_id);
+    select.required = !problemEdit || hasTopic;
+    if (select.options[0]) select.options[0].textContent = select.required ? 'Выберите тему' : 'Без темы';
+}
+
 function renderCatalogs(failed = []) {
     const problemLabel = problem => problem.title;
     const nameLabel = item => item.name;
     selectItems($('problem-topic-id'), catalog.topics, nameLabel, 'Выберите тему');
+    updateProblemTopicRequirement();
     selectItems($('link-group-id'), catalog.groups, nameLabel, 'Выберите группу');
     for (const id of ['link-problem-id', 'test-problem-id', 'review-problem-id']) {
         selectItems($(id), catalog.problems, problemLabel, 'Выберите задачу');
@@ -153,12 +162,27 @@ function renderCatalogs(failed = []) {
     const problemList = $('teacher-problems-list');
     if (catalog.problems.length) {
         const topicNames = new Map(catalog.topics.map(topic => [topic.id, topic.name]));
-        problemList.replaceChildren(...catalog.problems.map(problem => listItem(
-            problem.title,
-            topicNames.get(problem.topic_id) ?? '',
-            () => openProblemReview(problem.id),
-            difficulties[problem.difficulty] ?? [problem.difficulty, 'neutral'],
-        )));
+        problemList.replaceChildren(...catalog.problems.map(problem => {
+            const row = document.createElement('div');
+            row.className = 'problem-list-row';
+            const review = listItem(
+                problem.title,
+                topicNames.get(problem.topic_id) ?? '',
+                () => openProblemReview(problem.id),
+                difficulties[problem.difficulty] ?? [problem.difficulty, 'neutral'],
+            );
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'btn-secondary';
+            edit.id = `edit-problem-${problem.id}`;
+            edit.dataset.problemEdit = '';
+            edit.textContent = 'Редактировать';
+            edit.setAttribute('aria-label', `Редактировать: ${problem.title}`);
+            edit.addEventListener('click', () => startProblemEdit(problem.id));
+            row.append(review, edit);
+            return row;
+        }));
+        updateProblemEditButtons();
     } else {
         emptyState(problemList, failed.includes('problems') ? 'Не удалось загрузить задачи' : 'В банке пока нет задач');
     }
@@ -208,20 +232,121 @@ function rememberCatalogItem(key, item) {
     renderCatalogs();
 }
 
+function readProblemFields() {
+    const description = $('problem-description').value.trim();
+    const starterCode = $('problem-starter-code').value;
+    const topicId = $('problem-topic-id').value;
+    return {
+        title: $('problem-title').value.trim(),
+        description: description || null,
+        difficulty: $('problem-difficulty').value,
+        starter_code: starterCode.trim() ? starterCode : null,
+        input_format: $('problem-input-format').value,
+        ...(topicId ? { topic_id: Number(topicId) } : {}),
+    };
+}
+
+function updateProblemEditButtons() {
+    for (const button of document.querySelectorAll('[data-problem-edit]')) {
+        button.disabled = problemEdit !== null || $('problem-fields').disabled;
+    }
+}
+
+function updateProblemFormMode() {
+    const editing = problemEdit !== null;
+    const loading = editing && problemEdit.problem === null;
+    $('problem-form-title').textContent = editing ? 'Редактирование задачи' : 'Новая задача';
+    $('save-problem').textContent = editing ? 'Сохранить изменения' : 'Создать задачу';
+    $('save-problem').disabled = loading;
+    $('cancel-problem-edit').hidden = !editing;
+    $('problem-fields').disabled = loading;
+    $('problem-description').required = !editing;
+    updateProblemTopicRequirement();
+    updateProblemEditButtons();
+}
+
+function finishProblemEdit() {
+    const edit = problemEdit;
+    if (!edit) return;
+
+    problemEdit = null;
+    $('problem-difficulty').querySelector('[data-legacy-difficulty]')?.remove();
+    for (const [field, value] of edit.creationValues) field.value = value;
+    updateProblemFormMode();
+    showMessage('create-problem-msg', '');
+}
+
+function populateProblemForm(problem) {
+    $('problem-title').value = problem.title;
+    $('problem-description').value = problem.description ?? '';
+    $('problem-topic-id').value = problem.topic_id ?? '';
+    $('problem-input-format').value = problem.input_format ?? 'RAW';
+
+    const difficulty = $('problem-difficulty');
+    if (problem.difficulty && !Object.hasOwn(difficulties, problem.difficulty)) {
+        const option = new Option(problem.difficulty, problem.difficulty);
+        option.dataset.legacyDifficulty = '';
+        difficulty.add(option);
+    }
+    difficulty.value = problem.difficulty;
+
+    const starter = problem.starter_code ?? '';
+    $('problem-starter-code').value = starter;
+    const variables = [...starter.matchAll(/^([_\p{XID_Start}]\p{XID_Continue}*) = (input\(\)|int\(input\(\)\))$/gmu)];
+    $('starter-input-names').value = variables.map(([, name]) => name).join(', ');
+    $('starter-value-type').value = variables.length && variables.every(([, , reader]) => reader === 'int(input())')
+        ? 'INTEGER' : 'STRING';
+}
+
+async function startProblemEdit(problemId) {
+    if (problemEdit || $('problem-fields').disabled) return;
+
+    const form = $('create-problem-form');
+    const edit = {
+        id: problemId,
+        problem: null,
+        initialValues: null,
+        creationValues: Array.from(form.querySelectorAll('input, select, textarea'), field => [field, field.value]),
+    };
+    problemEdit = edit;
+    form.reset();
+    updateProblemFormMode();
+    showMessage('create-problem-msg', 'Загружаем задачу…', 'notice');
+    $('problem-form-title').scrollIntoView({ block: 'nearest' });
+
+    try {
+        const problem = await request(`/problems/${problemId}`, 'Не удалось загрузить задачу');
+        if (problemEdit !== edit) return;
+        edit.problem = problem;
+        populateProblemForm(problem);
+        edit.initialValues = readProblemFields();
+        updateProblemFormMode();
+        showMessage('create-problem-msg', '');
+        $('problem-title').focus();
+    } catch (error) {
+        if (problemEdit !== edit) return;
+        finishProblemEdit();
+        showMessage('create-problem-msg', error.message);
+    }
+}
+
 function fillStarterCode() {
     const inputNames = $('starter-input-names');
     const names = (inputNames.value.trim() || 'value').split(',').map(name => name.trim());
     const normalizedNames = names.map(name => name.normalize('NFKC'));
     const invalidName = names.some(name => !/^[_\p{XID_Start}]\p{XID_Continue}*$/u.test(name));
-    if (invalidName || normalizedNames.some(name => reservedTemplateNames.has(name))
+    const integers = $('starter-value-type').value === 'INTEGER';
+    if (invalidName || normalizedNames.some(name => reservedTemplateNames.has(name) || (integers && name === 'int'))
         || new Set(normalizedNames).size !== names.length) {
-        showMessage('create-problem-msg', 'Укажите разные имена переменных Python через запятую. Имя input используется для чтения.');
+        const reserved = integers ? 'Имена input и int используются для чтения чисел.' : 'Имя input используется для чтения.';
+        showMessage('create-problem-msg', `Укажите разные имена переменных Python через запятую. ${reserved}`);
         inputNames.focus();
         return;
     }
 
     const editor = $('problem-starter-code');
-    const lines = names.map(name => `${name} = input()`);
+    const reader = integers ? 'int(input())' : 'input()';
+    const lines = names.map(name => `${name} = ${reader}`);
     editor.value = [...lines, '', '# Напишите решение здесь', ''].join('\n');
     $('problem-input-format').value = names.length > 1 ? 'CSV' : 'RAW';
     editor.focus();
@@ -229,25 +354,40 @@ function fillStarterCode() {
     showMessage('create-problem-msg', '');
 }
 
-function bindManagementForms() {
-    $('fill-starter-code').addEventListener('click', fillStarterCode);
-    $('test-problem-id').addEventListener('change', updateTestInputFormat);
-    bindForm('create-problem-form', 'create-problem-msg', async () => {
-        const title = $('problem-title').value.trim();
-        const description = $('problem-description').value.trim();
-        const starterCode = $('problem-starter-code').value;
-        if (!title || !description) throw new Error('Укажите название и условие задачи.');
-        const problem = await post('/problems/create', {
-            title,
-            description,
-            difficulty: $('problem-difficulty').value,
-            topic_id: Number($('problem-topic-id').value),
-            starter_code: starterCode.trim() ? starterCode : null,
-            input_format: $('problem-input-format').value,
-        }, 'Не удалось создать задачу');
+async function saveProblem() {
+    const edit = problemEdit;
+    const values = readProblemFields();
+    if (!values.title || (!edit && !values.description)) throw new Error('Укажите название и условие задачи.');
+
+    const changes = edit && Object.fromEntries(
+        Object.entries(values).filter(([key, value]) => value !== edit.initialValues[key]),
+    );
+    if (edit && !Object.keys(changes).length) return 'Задача уже сохранена.';
+    if (edit && Object.hasOwn(changes, 'starter_code')) changes.input_format = values.input_format;
+
+    $('problem-fields').disabled = true;
+    $('cancel-problem-edit').disabled = true;
+    updateProblemEditButtons();
+    try {
+        if (edit) {
+            const problem = await request(`/problems/${edit.id}`, 'Не удалось сохранить изменения', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(changes),
+            });
+            catalog.problems = catalog.problems.map(item => item.id === problem.id ? problem : item);
+            finishProblemEdit();
+            renderCatalogs();
+            $('test-problem-id').value = problem.id;
+            updateTestInputFormat();
+            return 'Изменения сохранены.';
+        }
+
+        const problem = await post('/problems/create', values, 'Не удалось создать задачу');
         $('problem-title').value = '';
         $('problem-description').value = '';
         $('starter-input-names').value = '';
+        $('starter-value-type').value = 'STRING';
         $('problem-starter-code').value = '';
         $('problem-input-format').value = 'RAW';
         rememberCatalogItem('problems', problem);
@@ -255,7 +395,22 @@ function bindManagementForms() {
         updateTestInputFormat();
         $('link-problem-id').value = problem.id;
         return 'Задача создана.';
+    } finally {
+        $('problem-fields').disabled = false;
+        $('cancel-problem-edit').disabled = false;
+        updateProblemEditButtons();
+    }
+}
+
+function bindManagementForms() {
+    $('fill-starter-code').addEventListener('click', fillStarterCode);
+    $('test-problem-id').addEventListener('change', updateTestInputFormat);
+    $('cancel-problem-edit').addEventListener('click', () => {
+        const id = problemEdit?.id;
+        finishProblemEdit();
+        $(`edit-problem-${id}`)?.focus();
     });
+    bindForm('create-problem-form', 'create-problem-msg', saveProblem);
 
     bindForm('create-topic-form', 'create-topic-msg', async () => {
         const name = $('topic-name').value.trim();

@@ -12,10 +12,10 @@ def infer_legacy_input_format(starter_code: str | None) -> InputFormat:
     if not separator or remainder.split("\n", 1)[0] != "# Напишите решение здесь":
         return InputFormat.RAW
 
-    # The former generator used sequential input() assignments with this exact suffix.
+    # Recognize the generated template when no format was saved with it.
     lines = assignments.split("\n")
-    suffix = " = input()"
-    if len(lines) >= 2 and all(line.endswith(suffix) and line.removesuffix(suffix).isidentifier() for line in lines):
+    bindings = (line.partition(" = ") for line in lines)
+    if len(lines) >= 2 and all(name.isidentifier() and call in {"input()", "int(input())"} for name, _, call in bindings):
         return InputFormat.CSV
     return InputFormat.RAW
 
