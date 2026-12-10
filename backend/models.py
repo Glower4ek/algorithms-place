@@ -5,6 +5,8 @@ from sqlalchemy.orm import declarative_base, Mapped, mapped_column
 from sqlalchemy.orm import relationship
 import enum
 
+from backend.problem_input import InputFormat, infer_legacy_input_format
+
 
 Base = declarative_base()
 
@@ -45,6 +47,7 @@ class Problem(Base):
     title: Mapped[str] = mapped_column(String(120))
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     starter_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    input_format: Mapped[str | None] = mapped_column(String(3), nullable=True)
     difficulty: Mapped[str] = mapped_column(String(30))
     topic_id: Mapped[int] = mapped_column(ForeignKey("topics.id"))
 
@@ -53,6 +56,12 @@ class Problem(Base):
     # relationship для получения темы у проблемы (problem.topic)
     topic: Mapped["Topic"] = relationship(back_populates="problem")
     group_links: Mapped[list["GroupProblemLink"]] = relationship(back_populates="problem")
+
+    @property
+    def resolved_input_format(self) -> InputFormat:
+        if self.input_format is not None:
+            return InputFormat(self.input_format)
+        return infer_legacy_input_format(self.starter_code)
 
 class Test(Base):
     __tablename__ = "tests"

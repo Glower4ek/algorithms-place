@@ -82,6 +82,13 @@
                                 </div>
                             </div>
                             <div class="form-group">
+                                <label for="problem-input-format" class="form-label">Формат входных данных</label>
+                                <select id="problem-input-format" class="form-input">
+                                    <option value="RAW">Как записано в тесте</option>
+                                    <option value="CSV">Значения через запятую</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
                                 <label for="problem-starter-code" class="form-label">Стартовый код</label>
                                 <textarea id="problem-starter-code" class="form-textarea starter-code-input" rows="5" placeholder="Необязательно" spellcheck="false" autocapitalize="off"></textarea>
                             </div>
@@ -124,7 +131,8 @@
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="test-input" class="form-label">Входные данные</label>
-                                    <textarea id="test-input" class="form-textarea" rows="4" spellcheck="false"></textarea>
+                                    <textarea id="test-input" class="form-textarea" rows="4" spellcheck="false" aria-describedby="test-input-format-hint"></textarea>
+                                    <p id="test-input-format-hint" class="form-hint" hidden></p>
                                 </div>
                                 <div class="form-group">
                                     <label for="test-output" class="form-label">Ожидаемый вывод</label>

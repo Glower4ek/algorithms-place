@@ -1,5 +1,6 @@
 import logging
 import re
+from csv import Error as CSVError
 
 from celery import Celery
 from docker.errors import DockerException
@@ -7,6 +8,7 @@ from sqlalchemy import select
 
 from backend.database import Session
 from backend.models import Submission, Test
+from backend.problem_input import InputFormat, prepare_stdin
 from backend.sandbox import run_test_in_docker
 
 
@@ -44,9 +46,16 @@ def process_submission_dummy(submission_id: int):
 
         log = []
         verdict = "ACCEPTED"
+        input_format = submission.problem.resolved_input_format if submission.problem else InputFormat.RAW
         for index, test in enumerate(test_cases, start=1):
             try:
-                exit_code, output, time_output = run_test_in_docker(submission_id, test.input_data, submission.input_code)
+                stdin = prepare_stdin(test.input_data, input_format)
+                exit_code, output, time_output = run_test_in_docker(submission_id, stdin, submission.input_code)
+            except CSVError:
+                logger.warning("Invalid CSV in test %s for submission %s", test.id, submission_id)
+                log.append("Проверьте формат входных данных теста.")
+                verdict = "ERROR"
+                break
             except (DockerException, OSError):
                 logger.exception("Could not run test %s for submission %s", test.id, submission_id)
                 log.append("Не удалось выполнить тестирование. Отправьте решение ещё раз.")

@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import AfterValidator, AliasChoices, BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
 
 from backend.models import ReviewStatus
+from backend.problem_input import InputFormat
 
 
 def add_utc_offset(value: datetime) -> datetime:
@@ -59,6 +60,7 @@ class ProblemResponse(BaseModel):
     description: str | None = None
     difficulty: str
     topic_id: int | None = None
+    input_format: InputFormat = Field(default=InputFormat.RAW, validation_alias=AliasChoices("resolved_input_format", "input_format"))
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -77,6 +79,7 @@ class ProblemCreate(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     description: str | None = None
     starter_code: str | None = None
+    input_format: InputFormat | None = None
     difficulty: str = Field(min_length=1, max_length=30)
     topic_id: int
 

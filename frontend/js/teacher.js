@@ -124,6 +124,18 @@ function updateReviewGroups() {
     }
 }
 
+function updateTestInputFormat() {
+    const problemId = $('test-problem-id').value;
+    const problem = catalog.problems.find(item => String(item.id) === problemId);
+    const commaSeparated = problem?.input_format === 'CSV';
+    const hint = $('test-input-format-hint');
+    hint.hidden = !problem;
+    hint.textContent = commaSeparated
+        ? 'Введите значения через запятую в одной строке. Каждый input() прочитает одно значение.'
+        : 'Ввод передаётся программе с указанными переносами строк.';
+    $('test-input').placeholder = commaSeparated ? '1, 2' : '';
+}
+
 function renderCatalogs(failed = []) {
     const problemLabel = problem => problem.title;
     const nameLabel = item => item.name;
@@ -132,6 +144,7 @@ function renderCatalogs(failed = []) {
     for (const id of ['link-problem-id', 'test-problem-id', 'review-problem-id']) {
         selectItems($(id), catalog.problems, problemLabel, 'Выберите задачу');
     }
+    updateTestInputFormat();
     updateReviewGroups();
 
     $('stat-groups').textContent = failed.includes('groups') ? '—' : catalog.groups.length;
@@ -210,6 +223,7 @@ function fillStarterCode() {
     const editor = $('problem-starter-code');
     const lines = names.map(name => `${name} = input()`);
     editor.value = [...lines, '', '# Напишите решение здесь', ''].join('\n');
+    $('problem-input-format').value = names.length > 1 ? 'CSV' : 'RAW';
     editor.focus();
     editor.setSelectionRange(editor.value.length, editor.value.length);
     showMessage('create-problem-msg', '');
@@ -217,6 +231,7 @@ function fillStarterCode() {
 
 function bindManagementForms() {
     $('fill-starter-code').addEventListener('click', fillStarterCode);
+    $('test-problem-id').addEventListener('change', updateTestInputFormat);
     bindForm('create-problem-form', 'create-problem-msg', async () => {
         const title = $('problem-title').value.trim();
         const description = $('problem-description').value.trim();
@@ -228,13 +243,16 @@ function bindManagementForms() {
             difficulty: $('problem-difficulty').value,
             topic_id: Number($('problem-topic-id').value),
             starter_code: starterCode.trim() ? starterCode : null,
+            input_format: $('problem-input-format').value,
         }, 'Не удалось создать задачу');
         $('problem-title').value = '';
         $('problem-description').value = '';
         $('starter-input-names').value = '';
         $('problem-starter-code').value = '';
+        $('problem-input-format').value = 'RAW';
         rememberCatalogItem('problems', problem);
         $('test-problem-id').value = problem.id;
+        updateTestInputFormat();
         $('link-problem-id').value = problem.id;
         return 'Задача создана.';
     });
